@@ -369,7 +369,7 @@
       { num: 2, title: "اقدامات انجام‌شده و حوزه‌های فعالیت" },
       { num: 3, title: "تعداد شبکه خادمیاران قرآنی فعال شهرستان" },
       { num: 4, title: "برگزاری جلسات با خادمیاران" },
-      { num: 5, title: "میزان آشنایی با مأموریت مرکز امور قرآنی" },
+      { num: 5, title: "میزان آشنایی با مأموریت کانون تخصصی قرآن" },
       { num: 6, title: "برنامه‌های شاخص انجام‌شده تاکنون" },
       { num: 7, title: "قاری شاخص شهر و شهرستان" },
       { num: 8, title: "جلسات شاخص شهر و شهرستان" },
@@ -728,10 +728,13 @@
         daily_time_available: prevSession ? (prevSession.daily_time_available || "") : "",
         group_familiarity: prevSession ? (prevSession.group_familiarity || "بله") : "بله",
         group_interaction: prevSession ? (prevSession.group_interaction || "متوسط") : "متوسط",
-        successor_strengths: "",
+        successor_strengths: [],
         successor_readiness: "آماده برای پشتیبانی",
+        successor_time_spent: "کمتر از ۳۰ دقیقه در روز",
+        successor_time_available: "حداکثر ۱ ساعت در روز",
+        successor_decision_style: "مشارکت و ایده‌پردازی",
         successor_domains: [],
-        successor_commitments: "",
+        successor_commitments: [],
         next_commitments: "",
         final_summary: "",
         note11: ""
@@ -939,8 +942,22 @@
       }).join("");
 
       document.getElementById("btn-prev").disabled = currentStep === 1;
-      document.getElementById("btn-next").classList.toggle("hidden", currentStep === STEPS_META.length);
-      document.getElementById("btn-save-session").classList.toggle("hidden", currentStep !== STEPS_META.length);
+      const nextBtn = document.getElementById("btn-next");
+      const saveBtn = document.getElementById("btn-save-session");
+      if (currentStep === 11) {
+        nextBtn.classList.remove("hidden");
+        nextBtn.textContent = "ورود به بخش محرمانه ارزیاب‌ها";
+        saveBtn.classList.remove("hidden");
+        saveBtn.textContent = "ثبت نهایی جلسه";
+      } else if (currentStep === 12) {
+        nextBtn.classList.add("hidden");
+        saveBtn.classList.remove("hidden");
+        saveBtn.textContent = "ذخیره نهایی بخش محرمانه";
+      } else {
+        nextBtn.classList.remove("hidden");
+        nextBtn.textContent = "مرحله بعد";
+        saveBtn.classList.add("hidden");
+      }
       updateAutoDurationUI();
       renderComparisonBanner();
     }
@@ -1245,63 +1262,107 @@
             `;
           } else {
             const domains = Array.isArray(formData.successor_domains) ? formData.successor_domains : [];
-            const toggleDom = d => {
-              const idx = domains.indexOf(d);
-              if (idx === -1) domains.push(d); else domains.splice(idx, 1);
+            const strengths = Array.isArray(formData.successor_strengths) ? formData.successor_strengths : [];
+            window.__toggleSucDom = d => {
+              const i = domains.indexOf(d);
+              if (i === -1) domains.push(d); else domains.splice(i, 1);
               updateField('successor_domains', domains);
               renderStep();
             };
-            window.__toggleSucDom = toggleDom;
+            window.__toggleSucStr = s => {
+              const i = strengths.indexOf(s);
+              if (i === -1) strengths.push(s); else strengths.splice(i, 1);
+              updateField('successor_strengths', strengths);
+              renderStep();
+            };
             html = `
               <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-5 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div class="text-sm font-extrabold text-amber-950">فرم خلاصه ارزیابی و شناسایی توانمندی‌های جانشین</div>
-                    <div class="text-xs text-amber-800">جانشین: <strong>${escapeHtml(formData.successor_eval_name || formData.successor_name || "ثبت‌نشده")}</strong></div>
-                  </div>
-                  <select onchange="updateField('successor_eval_score', this.value)" class="rounded-xl border border-amber-300 px-3 py-2 text-xs bg-white font-bold">
-                    ${["عالی", "خوب", "متوسط", "نیازمند توانمندسازی"].map(sc => `<option value="${sc}" ${formData.successor_eval_score === sc ? "selected" : ""}>سطح توانمندی: ${sc}</option>`).join("")}
-                  </select>
+                <div>
+                  <div class="text-sm font-extrabold text-amber-950">فرم خلاصه ارزیابی و شناسایی توانمندی‌های جانشین</div>
+                  <div class="text-xs text-amber-800 mt-0.5">جانشین: <strong>${escapeHtml(formData.successor_eval_name || formData.successor_name || "ثبت‌نشده")}</strong> (تعیین سطح کلی توانمندی در مرحله ۱۲ و در بخش محرمانه ارزیاب‌ها انجام می‌شود)</div>
                 </div>
+
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">حوزه‌های توانمندی جانشین</label>
                   <div class="flex flex-wrap gap-2">
                     ${["هماهنگی و اجرا", "فضای مجازی و رسانه", "شبکه‌سازی خادمیاران", "آموزش و تلاوت", "مستندسازی"].map(d => {
                       const act = domains.includes(d);
-                      return `<button type="button" onclick="window.__toggleSucDom('${d}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold ${act ? "bg-amber-600 text-white border-amber-600" : "bg-white text-slate-700 border-amber-200"}">${d}</button>`;
+                      return `<button type="button" onclick="window.__toggleSucDom('${d}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${act ? "bg-amber-600 text-white border-amber-600" : "bg-white text-slate-700 border-amber-200"}">${d}</button>`;
                     }).join("")}
                   </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">نقاط قوت جانشین (چندانتخابی)</label>
+                  <div class="flex flex-wrap gap-2">
+                    ${["مسئولیت‌پذیری بالا", "روحیه تعامل و کار تیمی", "نظم و پیگیری مستمر", "خلاقیت و ایده‌پردازی", "تسلط بر فضای مجازی", "انگیزه و تعهد معنوی"].map(s => {
+                      const act = strengths.includes(s);
+                      return `<button type="button" onclick="window.__toggleSucStr('${s}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${act ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-emerald-200"}">${s}</button>`;
+                    }).join("")}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white/80 p-3.5 rounded-xl border border-amber-200">
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">نقاط قوت و آمادگی</label>
-                    <input type="text" value="${escapeHtml(formData.successor_strengths || '')}" oninput="updateField('successor_strengths', this.value)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white" />
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1.5">در کنار رابط چقدر وقت می‌گذارد؟</label>
+                    <select onchange="updateField('successor_time_spent', this.value)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-xs bg-white font-bold">
+                      ${["کمتر از ۳۰ دقیقه در روز", "۳۰ تا ۶۰ دقیقه در روز", "۱ تا ۲ ساعت در روز", "بیش از ۲ ساعت در روز"].map(o => `<option value="${o}" ${formData.successor_time_spent === o ? "selected" : ""}>${o}</option>`).join("")}
+                    </select>
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">میزان آمادگی برای جانشینی</label>
-                    <select onchange="updateField('successor_readiness', this.value)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">
-                      ${["آماده برای پشتیبانی", "نیازمند همراهی کوتاه‌مدت", "در حال ارزیابی"].map(r => `<option value="${r}" ${formData.successor_readiness === r ? "selected" : ""}>${r}</option>`).join("")}
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1.5">حداکثر چقدر می‌تواند وقت بگذارد؟</label>
+                    <select onchange="updateField('successor_time_available', this.value)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-xs bg-white font-bold">
+                      ${["حداکثر ۳۰ دقیقه در روز", "حداکثر ۱ ساعت در روز", "۱ تا ۲ ساعت در روز", "بیش از ۲ ساعت در روز"].map(o => `<option value="${o}" ${formData.successor_time_available === o ? "selected" : ""}>${o}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1.5">نقش در تصمیم‌گیری</label>
+                    <select onchange="updateField('successor_decision_style', this.value)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-xs bg-white font-bold">
+                      ${["ایده‌پرداز و فعال", "مشارکت و ایده‌پردازی", "تابع تصمیمات رابط", "نیازمند هدایت بیشتر"].map(o => `<option value="${o}" ${formData.successor_decision_style === o ? "selected" : ""}>${o}</option>`).join("")}
                     </select>
                   </div>
                 </div>
-                <textarea rows="2" oninput="updateField('successor_eval_notes', this.value)" placeholder="یادداشت کوتاه ارزیاب درباره جانشین..." class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">${escapeHtml(formData.successor_eval_notes)}</textarea>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">میزان آمادگی برای جانشینی</label>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    ${["آماده برای پشتیبانی", "نیازمند همراهی کوتاه‌مدت", "در حال ارزیابی"].map(r => `<button type="button" onclick="updateField('successor_readiness', '${r}'); renderStep();" class="py-2 px-3 rounded-xl border-2 text-xs font-bold ${formData.successor_readiness === r ? "border-amber-600 bg-amber-600 text-white" : "border-amber-200 bg-white text-slate-700"}">${r}</button>`).join("")}
+                  </div>
+                </div>
+
+                ${noteBox("successor_eval_notes", "یادداشت ارزیاب درباره جانشین")}
               </div>
             `;
           }
           break;
 
         case 11:
+          const sucComms = Array.isArray(formData.successor_commitments) ? formData.successor_commitments : [];
+          window.__toggleSucComm = c => {
+            const i = sucComms.indexOf(c);
+            if (i === -1) sucComms.push(c); else sucComms.splice(i, 1);
+            updateField('successor_commitments', sucComms);
+            renderStep();
+          };
           html = `
             <div class="space-y-4">
               <div>
                 <label class="block text-xs font-extrabold text-slate-800 mb-1.5">تعهدات و پیگیری‌های جلسه بعد (رابط و جانشین)</label>
-                <textarea rows="4" oninput="updateField('next_commitments', this.value)" placeholder="اقدامات، مأموریت‌ها و پیگیری‌های توافق‌شده برای جلسه بعد..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.next_commitments)}</textarea>
+                <textarea rows="3" oninput="updateField('next_commitments', this.value)" placeholder="اقدامات، مأموریت‌ها و پیگیری‌های توافق‌شده برای جلسه بعد..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.next_commitments)}</textarea>
               </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">سهم / مسئولیت جانشین در پیگیری‌ها</label>
-                <input type="text" value="${escapeHtml(formData.successor_commitments || '')}" oninput="updateField('successor_commitments', this.value)" placeholder="در صورت حضور/فعالیت جانشین..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                <label class="block text-xs font-extrabold text-slate-800">سهم / مسئولیت جانشین در پیگیری‌ها (گزینه‌ای)</label>
+                <div class="flex flex-wrap gap-2">
+                  ${["پیگیری جلسات با خادمیاران", "مدیریت و تعامل فضای مجازی", "مستندسازی برنامه‌ها", "هماهنگی محفل / قاری شاخص", "تکمیل بانک اطلاعاتی", "مشارکت ندارد"].map(c => {
+                    const act = sucComms.includes(c);
+                    return `<button type="button" onclick="window.__toggleSucComm('${c}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${act ? "bg-emerald-700 text-white border-emerald-700" : "bg-white text-slate-700 border-slate-300"}">${c}</button>`;
+                  }).join("")}
+                </div>
               </div>
-              ${noteBox("note8", "یادداشت پیگیری")}
+              ${noteBox("note8", "یادداشت ارزیاب")}
+              <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-950 font-bold">
+                پایان جلسه رسمی: می‌توانید همین‌جا دکمه «ثبت نهایی جلسه» را بزنید و سپس برای تکمیل ارزیابی و جمع‌بندی بدون حضور رابط/جانشین، وارد بخش محرمانه (مرحله ۱۲) شوید.
+              </div>
             </div>
           `;
           break;
@@ -1312,10 +1373,23 @@
               <div class="bg-slate-900 text-amber-300 rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-extrabold">بخش محرمانه ارزیاب‌ها (سکرت)</div>
-                  <div class="text-xs text-slate-300 mt-0.5">تشخیص هوشمند وضعیت، تصمیم‌گیری و جمع‌بندی نهایی صرفاً برای ارزیاب‌ها</div>
+                  <div class="text-xs text-slate-300 mt-0.5">تکمیل پس از پایان جلسه رسمی و بدون حضور رابط یا جانشین</div>
                 </div>
                 <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">محرمانه</span>
               </div>
+
+              ${(formData.has_successor === "دارد" && formData.successor_attended === "بله") ? `
+                <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2.5">
+                  <div class="text-xs font-extrabold text-amber-950">سطح توانمندی جانشین (ارزیابی محرمانه)</div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    ${["عالی", "خوب", "متوسط", "نیازمند توانمندسازی"].map(sc => {
+                      const active = formData.successor_eval_score === sc;
+                      return `<button type="button" onclick="updateField('successor_eval_score', '${sc}'); renderStep();" class="py-2 px-3 rounded-xl border-2 text-xs font-extrabold transition ${active ? "border-amber-600 bg-amber-600 text-white" : "border-amber-200 bg-white text-amber-950"}">${sc}</button>`;
+                    }).join("")}
+                  </div>
+                </div>
+              ` : ""}
+
               <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -1336,10 +1410,16 @@
                   }).join("")}
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">تصمیمات محرمانه ارزیاب‌ها (توجیه، پیگیری یا تغییر رابط)</label>
-                  <input type="text" value="${escapeHtml(formData.status_decision || "")}" oninput="updateField('status_decision', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">تصمیمات محرمانه ارزیاب‌ها</label>
+                  <div class="flex flex-wrap gap-2">
+                    ${["ادامه همکاری و تقویت", "برگزاری جلسه توجیهی", "پیگیری بیشتر", "معرفی/تعویض جانشین", "بررسی تغییر رابط"].map(dc => {
+                      const active = formData.status_decision === dc;
+                      return `<button type="button" onclick="updateField('status_decision', '${dc}'); renderStep();" class="px-3 py-1.5 rounded-xl border text-xs font-bold ${active ? "bg-slate-800 text-white border-slate-800" : "bg-white text-slate-700 border-slate-300"}">${dc}</button>`;
+                    }).join("")}
+                  </div>
                 </div>
               </div>
+
               <div>
                 <label class="block text-xs font-extrabold text-slate-800 mb-1.5">جمع‌بندی نهایی محرمانه جلسه توسط ارزیاب</label>
                 <textarea rows="4" oninput="updateField('final_summary', this.value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.final_summary)}</textarea>
