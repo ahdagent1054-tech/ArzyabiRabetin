@@ -38,7 +38,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col overflow-x-hidden">
 
   <!-- هدر اصلی -->
   <header class="bg-gradient-to-l from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-lg sticky top-0 z-40">
@@ -142,15 +142,15 @@
       <div class="bg-white rounded-2xl shadow-sm border border-emerald-900/10 p-5 sm:p-7 min-h-[390px] flex flex-col justify-between">
         <div id="step-container" class="step-fade"></div>
 
-        <div class="flex items-center justify-between gap-3 pt-5 mt-8 border-t border-slate-100 no-print">
-          <button type="button" id="btn-prev" onclick="prevStep()" class="h-10 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-5 mt-8 border-t border-slate-100 no-print">
+          <button type="button" id="btn-prev" onclick="prevStep()" class="w-full sm:w-auto h-10 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
             مرحله قبل
           </button>
-          <div class="flex items-center gap-2.5">
-            <button type="button" id="btn-next" onclick="nextStep()" class="h-10 px-6 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm transition shadow-sm whitespace-nowrap">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+            <button type="button" id="btn-next" onclick="nextStep()" class="w-full sm:w-auto h-10 px-6 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm transition shadow-sm whitespace-nowrap">
               مرحله بعد
             </button>
-            <button type="button" id="btn-save-session" onclick="saveSessionRecord()" class="hidden h-10 px-6 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-sm transition shadow-sm whitespace-nowrap">
+            <button type="button" id="btn-save-session" onclick="saveSessionRecord()" class="hidden w-full sm:w-auto h-10 px-6 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-sm transition shadow-sm whitespace-nowrap">
               ثبت نهایی
             </button>
           </div>
@@ -945,10 +945,9 @@
       const nextBtn = document.getElementById("btn-next");
       const saveBtn = document.getElementById("btn-save-session");
       if (currentStep === 11) {
-        nextBtn.classList.remove("hidden");
-        nextBtn.textContent = "ورود به بخش محرمانه ارزیاب‌ها";
+        nextBtn.classList.add("hidden");
         saveBtn.classList.remove("hidden");
-        saveBtn.textContent = "ثبت نهایی جلسه";
+        saveBtn.textContent = "ثبت نهایی جلسه و ذخیره در تاریخچه";
       } else if (currentStep === 12) {
         nextBtn.classList.add("hidden");
         saveBtn.classList.remove("hidden");
@@ -1360,8 +1359,8 @@
                 </div>
               </div>
               ${noteBox("note8", "یادداشت ارزیاب")}
-              <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-950 font-bold">
-                پایان جلسه رسمی: می‌توانید همین‌جا دکمه «ثبت نهایی جلسه» را بزنید و سپس برای تکمیل ارزیابی و جمع‌بندی بدون حضور رابط/جانشین، وارد بخش محرمانه (مرحله ۱۲) شوید.
+              <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-950 font-bold leading-6">
+                پایان جلسه رسمی: ابتدا دکمه «ثبت نهایی جلسه و ذخیره در تاریخچه» را بزنید تا جلسه در تاریخچه ثبت شود. پس از پایان جلسه و خروج رابط/جانشین، می‌توانید از طریق دکمه «ارزیابی تکمیلی (محرمانه)» در زیرمنوی همان جلسه در تاریخچه، مرحله ۱۲ را تکمیل کنید.
               </div>
             </div>
           `;
@@ -1654,7 +1653,8 @@
             <td class="py-3 px-3 no-print">
               <div class="flex items-center justify-center gap-1">
                 <button onclick="openSessionModal('${escapeHtml(s.session_id)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold">جزئیات</button>
-                <button onclick="openCoordinatorTimeline(${Number(s.coordinator_id)})" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold">تایم‌لاین و مقایسه</button>
+                <button onclick="openCoordinatorTimeline(${Number(s.coordinator_id)})" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold">تایم‌لاین</button>
+                <button onclick="loadSessionForConfidentialEval('${escapeHtml(s.session_id)}')" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-bold">ارزیابی تکمیلی (محرمانه)</button>
                 <button onclick="loadSessionForEdit('${escapeHtml(s.session_id)}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold">ویرایش</button>
               </div>
             </td>
@@ -1669,7 +1669,7 @@
       const c = COORDINATORS.find(x => x.id === Number(s.coordinator_id)) || { name: "-", city: "-" };
       document.getElementById("modal-title").textContent = `${c.name} (${c.city}) — جلسه ${s.session_number || 1}`;
       document.getElementById("modal-subtitle").textContent = `${s.session_id} | ${s.session_mode || "وبیناری"} | ${s.weekday || ""} ${s.jalali_date} | ${s.start_time || "-"} تا ${s.end_time || "-"} | ${s.duration_minutes || 0} دقیقه`;
-      document.getElementById("modal-actions").innerHTML = `<button onclick="closeModal(); loadSessionForEdit('${escapeHtml(s.session_id)}')" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">ویرایش این جلسه</button>`;
+      document.getElementById("modal-actions").innerHTML = `<div class="flex flex-wrap gap-2"><button onclick="closeModal(); loadSessionForConfidentialEval('${escapeHtml(s.session_id)}')" class="px-4 py-2 rounded-xl bg-slate-900 text-amber-300 text-xs font-bold">ارزیابی تکمیلی (محرمانه - مرحله ۱۲)</button><button onclick="closeModal(); loadSessionForEdit('${escapeHtml(s.session_id)}')" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">ویرایش این جلسه</button></div>`;
 
       const blocks = [
         ["نحوه برگزاری، ارزیاب‌ها و ارجاع", `${s.session_mode || "وبیناری"} | ${(s.evaluators || []).join(" و ")} | جلسه قبل: ${s.prev_session_id || "ندارد"}`, s.note1],
@@ -1792,6 +1792,19 @@
       renderStep();
       showToast(`جلسه ${sessionId} برای ویرایش بارگذاری شد.`, "info");
     }
+
+    function loadSessionForConfidentialEval(sessionId) {
+      const s = sessions.find(x => x.session_id === sessionId);
+      if (!s) return;
+      formData = JSON.parse(JSON.stringify(s));
+      if (!formData.session_mode) formData.session_mode = "وبیناری";
+      currentStep = 12;
+      saveDraft(false);
+      switchTab("form");
+      renderStep();
+      showToast(`بخش محرمانه (مرحله ۱۲) جلسه ${sessionId} باز شد.`, "info");
+    }
+    window.loadSessionForConfidentialEval = loadSessionForConfidentialEval;
 
     function closeModal() {
       document.getElementById("modal-backdrop").classList.add("hidden");
