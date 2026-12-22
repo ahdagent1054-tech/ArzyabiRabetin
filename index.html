@@ -109,17 +109,17 @@
         </div>
       </div>
 
-      <!-- نوار پیشرفت ۱۰ مرحله -->
+      <!-- نوار پیشرفت ۱۲ مرحله -->
       <div class="bg-white rounded-2xl shadow-sm border border-emerald-900/10 p-4">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2">
             <span id="step-badge" class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center">1</span>
-            <h2 id="step-title" class="text-sm sm:text-base font-extrabold text-slate-900">اطلاعات جلسه ارزیابی</h2>
+            <h2 id="step-title" class="text-sm sm:text-base font-extrabold text-slate-900">اطلاعات جلسه، نحوه برگزاری، ارزیاب و زمان‌بندی شمسی</h2>
           </div>
-          <span id="step-counter" class="text-xs font-bold text-emerald-800">مرحله ۱ از ۱۰</span>
+          <span id="step-counter" class="text-xs font-bold text-emerald-800">مرحله ۱ از ۱۲</span>
         </div>
         <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-          <div id="progress-bar" class="bg-gradient-to-l from-emerald-600 to-teal-500 h-2.5 rounded-full transition-all duration-300" style="width:10%"></div>
+          <div id="progress-bar" class="bg-gradient-to-l from-emerald-600 to-teal-500 h-2.5 rounded-full transition-all duration-300" style="width:8.33%"></div>
         </div>
         <div id="step-pills" class="flex items-center gap-1.5 overflow-x-auto pt-3 pb-1 no-print"></div>
       </div>
@@ -203,6 +203,7 @@
             <option value="all">همه ارزیاب‌ها</option>
             <option value="علی اکبر میرزایی">علی اکبر میرزایی</option>
             <option value="حسین زارع بیدکی">حسین زارع بیدکی</option>
+            <option value="هر دو ارزیاب">هر دو ارزیاب</option>
           </select>
           <input id="filter-date-from" type="text" dir="ltr" oninput="renderAdminView()" placeholder="از تاریخ شمسی (1405/10/01)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono" />
           <input id="filter-date-to" type="text" dir="ltr" oninput="renderAdminView()" placeholder="تا تاریخ شمسی (1405/12/29)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono" />
@@ -364,16 +365,18 @@
       "سایر فعالیت‌های ترویجی و فرهنگی"
     ];
     const STEPS_META = [
-      { num: 1, title: "اطلاعات جلسه، نحوه برگزاری، ارزیاب و زمان‌بندی شمسی" },
+      { num: 1, title: "اطلاعات جلسه، وضعیت و حضور جانشین" },
       { num: 2, title: "اقدامات انجام‌شده و حوزه‌های فعالیت" },
       { num: 3, title: "تعداد شبکه خادمیاران قرآنی فعال شهرستان" },
       { num: 4, title: "برگزاری جلسات با خادمیاران" },
-      { num: 5, title: "میزان آشنایی با مأموریت کانون تخصصی قرآن" },
+      { num: 5, title: "میزان آشنایی با مأموریت مرکز امور قرآنی" },
       { num: 6, title: "برنامه‌های شاخص انجام‌شده تاکنون" },
-      { num: 7, title: "وضعیت جانشین و مشخصات او" },
-      { num: 8, title: "قاری شاخص شهر و شهرستان" },
-      { num: 9, title: "جلسات شاخص شهر و شهرستان" },
-      { num: 10, title: "زمان‌گذاری، تعامل در گروه رابطین، ارزیابی جانشین و جمع‌بندی نهایی" }
+      { num: 7, title: "قاری شاخص شهر و شهرستان" },
+      { num: 8, title: "جلسات شاخص شهر و شهرستان" },
+      { num: 9, title: "زمان‌گذاری و تعامل در گروه رابطین فضای مجازی" },
+      { num: 10, title: "ارزیابی خلاصه جانشین (شناسایی توانمندی‌ها)" },
+      { num: 11, title: "تعهدات و پیگیری‌های جلسه بعد رابط و جانشین" },
+      { num: 12, title: "ارزیابی تکمیلی و جمع‌بندی محرمانه ارزیاب‌ها" }
     ];
 
     const STORAGE_SESSIONS = "golestan_quran_sessions_v2";
@@ -725,6 +728,10 @@
         daily_time_available: prevSession ? (prevSession.daily_time_available || "") : "",
         group_familiarity: prevSession ? (prevSession.group_familiarity || "بله") : "بله",
         group_interaction: prevSession ? (prevSession.group_interaction || "متوسط") : "متوسط",
+        successor_strengths: "",
+        successor_readiness: "آماده برای پشتیبانی",
+        successor_domains: [],
+        successor_commitments: "",
         next_commitments: "",
         final_summary: "",
         note11: ""
@@ -946,6 +953,7 @@
 
       switch (currentStep) {
         case 1:
+          const coordSuccessors1 = successorsList.filter(s => !formData.coordinator_id || Number(s.coordinator_id) === Number(formData.coordinator_id));
           html = `
             <div class="space-y-5">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -965,7 +973,6 @@
                 </div>
               </div>
 
-              <!-- نحوه برگزاری نشست: حضوری یا وبیناری -->
               <div>
                 <label class="block text-xs font-extrabold text-slate-800 mb-2">نحوه برگزاری نشست *</label>
                 <div class="grid grid-cols-2 sm:flex gap-3">
@@ -974,11 +981,7 @@
                     const activeCls = mode === "حضوری"
                       ? "border-amber-500 bg-amber-50 text-amber-950"
                       : "border-teal-600 bg-teal-50 text-teal-950";
-                    return `
-                      <button type="button" onclick="updateField('session_mode', '${mode}'); renderStep();" class="px-6 py-2.5 rounded-xl border-2 font-extrabold text-sm transition ${active ? activeCls : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}">
-                        ${mode === "حضوری" ? "نشست حضوری" : "نشست وبیناری"}
-                      </button>
-                    `;
+                    return `<button type="button" onclick="updateField('session_mode', '${mode}'); renderStep();" class="px-6 py-2.5 rounded-xl border-2 font-extrabold text-sm transition ${active ? activeCls : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}">${mode === "حضوری" ? "نشست حضوری" : "نشست وبیناری"}</button>`;
                   }).join("")}
                 </div>
               </div>
@@ -988,12 +991,7 @@
                 <div class="flex flex-wrap gap-2.5">
                   ${["علی اکبر میرزایی", "حسین زارع بیدکی"].map(ev => {
                     const checked = formData.evaluators.includes(ev);
-                    return `
-                      <label class="px-4 py-2.5 rounded-xl border cursor-pointer text-sm font-bold flex items-center gap-2 ${checked ? "bg-emerald-50 border-emerald-600 text-emerald-950" : "bg-white border-slate-200 text-slate-600"}">
-                        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleEvaluator('${ev}')" class="w-4 h-4 accent-emerald-700" />
-                        ${ev}
-                      </label>
-                    `;
+                    return `<label class="px-4 py-2.5 rounded-xl border cursor-pointer text-sm font-bold flex items-center gap-2 ${checked ? "bg-emerald-50 border-emerald-600 text-emerald-950" : "bg-white border-slate-200 text-slate-600"}"><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleEvaluator('${ev}')" class="w-4 h-4 accent-emerald-700" />${ev}</label>`;
                   }).join("")}
                 </div>
               </div>
@@ -1013,18 +1011,58 @@
                 </div>
               </div>
 
-              ${coord ? `
-                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-                  <div><strong>${coord.name}</strong> — شهرستان ${coord.city} (<span class="font-mono" dir="ltr">${coord.phone}</span>)</div>
-                  <div class="text-xs text-emerald-900 font-bold">
-                    ${coord.successorName ? `جانشین ثبت‌شده: ${coord.successorName} (${coord.successorPhone})` : "جانشین ثبت‌شده: ندارد"}
+              <!-- وضعیت جانشین و حضور در جلسه -->
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-extrabold text-emerald-950 mb-2">وضعیت جانشین</label>
+                    <div class="flex gap-2.5">
+                      ${["دارد", "ندارد"].map(o => `<button type="button" onclick="updateField('has_successor', '${o}'); if('${o}'==='ندارد'){ updateField('successor_attended','خیر'); } renderStep();" class="flex-1 py-2.5 px-4 rounded-xl border-2 font-bold text-sm transition ${formData.has_successor === o ? "border-emerald-600 bg-emerald-600 text-white" : "border-emerald-200 bg-white text-emerald-950"}">${o}</button>`).join("")}
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-extrabold text-emerald-950 mb-2">حضور جانشین در جلسه</label>
+                    <div class="flex gap-2.5">
+                      ${[["بله", "حضور دارد"], ["خیر", "حضور ندارد"]].map(([val, lbl]) => {
+                        const active = formData.successor_attended === val;
+                        const disabled = formData.has_successor !== "دارد" && val === "بله";
+                        return `<button type="button" ${disabled ? "disabled" : ""} onclick="updateField('successor_attended', '${val}'); renderStep();" class="flex-1 py-2.5 px-4 rounded-xl border-2 font-bold text-sm transition ${disabled ? "opacity-40 cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400" : (active ? "border-amber-600 bg-amber-500 text-white" : "border-amber-200 bg-white text-amber-950")}">${lbl}</button>`;
+                      }).join("")}
+                    </div>
                   </div>
                 </div>
-              ` : ""}
+
+                ${formData.has_successor === "دارد" ? `
+                  <div class="bg-white border border-emerald-200 rounded-xl p-3.5 space-y-3">
+                    <div class="text-xs font-extrabold text-emerald-950">مشخصات جانشین</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                      <div class="sm:col-span-5">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">نام و نام خانوادگی جانشین</label>
+                        <input type="text" value="${escapeHtml(formData.successor_name)}" oninput="updateField('successor_name', this.value); updateField('successor_eval_name', this.value);" placeholder="نام و نام خانوادگی جانشین" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                      </div>
+                      <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">شماره تماس جانشین</label>
+                        <input type="text" dir="ltr" value="${escapeHtml(formData.successor_phone)}" oninput="updateField('successor_phone', this.value); updateField('successor_eval_phone', this.value);" placeholder="09..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+                      </div>
+                      <div class="sm:col-span-3">
+                        <button type="button" onclick="addSuccessorToList(formData.coordinator_id, formData.successor_name, formData.successor_phone)" class="w-full h-10 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">+ ذخیره در لیست</button>
+                      </div>
+                    </div>
+                    ${coordSuccessors1.length ? `
+                      <div class="flex flex-wrap gap-2 pt-1">
+                        ${coordSuccessors1.map(s => `<span class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 text-xs"><strong>${escapeHtml(s.name)}</strong> <span class="font-mono text-slate-600" dir="ltr">${escapeHtml(s.phone)}</span></span>`).join("")}
+                      </div>
+                    ` : ""}
+                  </div>
+                ` : ""}
+              </div>
+
+              ${coord ? `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-sm"><strong>${coord.name}</strong> — شهرستان ${coord.city} (<span class="font-mono" dir="ltr">${coord.phone}</span>)</div>` : ""}
               ${noteBox("note1", "یادداشت ارزیاب")}
             </div>
           `;
           break;
+
         case 2:
           html = `
             <div class="space-y-4">
@@ -1038,6 +1076,7 @@
             </div>
           `;
           break;
+
         case 3:
           if (!Array.isArray(formData.khademin_list)) formData.khademin_list = [{ name: "", phone: "", role: "خادمیار" }];
           html = `
@@ -1047,38 +1086,23 @@
                   <label class="block text-xs font-extrabold text-slate-800 mb-1.5">تعداد کل خادمیاران و یاوران فعال</label>
                   <input type="number" min="0" value="${escapeHtml(formData.khademin_count)}" oninput="updateField('khademin_count', this.value)" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-base font-extrabold" />
                 </div>
-                <button type="button" onclick="addListItem('khademin_list', { name: '', phone: '', role: 'خادمیار' })" class="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
-                  + افزودن خادمیار / یاور
-                </button>
+                <button type="button" onclick="addListItem('khademin_list', { name: '', phone: '', role: 'خادمیار' })" class="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">+ افزودن خادمیار / یاور</button>
               </div>
               <div class="space-y-2.5">
                 ${formData.khademin_list.map((item, idx) => `
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 items-center">
-                    <div class="sm:col-span-4">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">نام و نام خانوادگی</label>
-                      <input type="text" value="${escapeHtml(item.name)}" oninput="updateListItem('khademin_list', ${idx}, 'name', this.value)" placeholder="نام خادمیار یا یاور" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-4">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">شماره تماس</label>
-                      <input type="text" dir="ltr" value="${escapeHtml(item.phone)}" oninput="updateListItem('khademin_list', ${idx}, 'phone', this.value)" placeholder="09..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-mono" />
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">نقش / گروه</label>
-                      <select onchange="updateListItem('khademin_list', ${idx}, 'role', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
-                        <option value="خادمیار" ${item.role === "خادمیار" ? "selected" : ""}>خادمیار</option>
-                        <option value="یاور" ${item.role === "یاور" ? "selected" : ""}>یاور</option>
-                      </select>
-                    </div>
-                    <div class="sm:col-span-1 flex justify-end pt-4 sm:pt-5">
-                      <button type="button" onclick="removeListItem('khademin_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="حذف">✕</button>
-                    </div>
+                    <div class="sm:col-span-4"><input type="text" value="${escapeHtml(item.name)}" oninput="updateListItem('khademin_list', ${idx}, 'name', this.value)" placeholder="نام خادمیار یا یاور" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-4"><input type="text" dir="ltr" value="${escapeHtml(item.phone)}" oninput="updateListItem('khademin_list', ${idx}, 'phone', this.value)" placeholder="09..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-mono" /></div>
+                    <div class="sm:col-span-3"><select onchange="updateListItem('khademin_list', ${idx}, 'role', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white"><option value="خادمیار" ${item.role === "خادمیار" ? "selected" : ""}>خادمیار</option><option value="یاور" ${item.role === "یاور" ? "selected" : ""}>یاور</option></select></div>
+                    <div class="sm:col-span-1 flex justify-end"><button type="button" onclick="removeListItem('khademin_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">✕</button></div>
                   </div>
                 `).join("")}
               </div>
-              ${noteBox("note4", "یادداشت و توضیحات بیشتر")}
+              ${noteBox("note4")}
             </div>
           `;
           break;
+
         case 4:
           html = `
             <div class="space-y-4">
@@ -1090,6 +1114,7 @@
             </div>
           `;
           break;
+
         case 5:
           html = `
             <div class="space-y-4">
@@ -1100,6 +1125,7 @@
             </div>
           `;
           break;
+
         case 6:
           if (!Array.isArray(formData.flagship_programs_list) || formData.flagship_programs_list.length === 0) {
             formData.flagship_programs_list = [{ title: formData.flagship_program || "", date: "", description: "", has_document: "خیر" }];
@@ -1108,228 +1134,195 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-slate-800">لیست برنامه‌های شاخص انجام‌شده تاکنون</span>
-                <button type="button" onclick="addListItem('flagship_programs_list', { title: '', date: '', description: '', has_document: 'خیر' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
-                  + افزودن برنامه شاخص
-                </button>
+                <button type="button" onclick="addListItem('flagship_programs_list', { title: '', date: '', description: '', has_document: 'خیر' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">+ افزودن برنامه شاخص</button>
               </div>
               <div class="space-y-3">
                 ${formData.flagship_programs_list.map((prog, idx) => `
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 items-start">
-                    <div class="sm:col-span-4">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">عنوان برنامه شاخص</label>
-                      <input type="text" value="${escapeHtml(prog.title || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'title', this.value)" placeholder="مثلاً: محفل انس با قرآن" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">زمان / تاریخ برگزاری</label>
-                      <input type="text" value="${escapeHtml(prog.date || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'date', this.value)" placeholder="مثلاً: آبان ۱۴۰۵" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-4">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">آیا مدرک مستند دارد؟</label>
-                      <div class="flex gap-2">
-                        <button type="button" onclick="updateListItem('flagship_programs_list', ${idx}, 'has_document', 'بله'); renderStep();" class="flex-1 py-2 rounded-lg border-2 text-xs font-bold transition ${prog.has_document === 'بله' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700'}">بله (دارد)</button>
-                        <button type="button" onclick="updateListItem('flagship_programs_list', ${idx}, 'has_document', 'خیر'); renderStep();" class="flex-1 py-2 rounded-lg border-2 text-xs font-bold transition ${prog.has_document !== 'بله' ? 'border-rose-500 bg-rose-50 text-rose-800' : 'border-slate-200 bg-white text-slate-700'}">خیر (ندارد)</button>
-                      </div>
-                    </div>
-                    <div class="sm:col-span-1 flex justify-end pt-5">
-                      <button type="button" onclick="removeListItem('flagship_programs_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="حذف">✕</button>
-                    </div>
-                    <div class="sm:col-span-12">
-                      <input type="text" value="${escapeHtml(prog.description || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'description', this.value)" placeholder="توضیحات کوتاه یا نوع مستندات (گزارش، عکس، فیلم، لینک...)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white" />
-                    </div>
+                    <div class="sm:col-span-4"><label class="block text-[11px] font-bold text-slate-600 mb-1">عنوان برنامه شاخص</label><input type="text" value="${escapeHtml(prog.title || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'title', this.value)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-3"><label class="block text-[11px] font-bold text-slate-600 mb-1">زمان / تاریخ</label><input type="text" value="${escapeHtml(prog.date || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'date', this.value)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-4"><label class="block text-[11px] font-bold text-slate-600 mb-1">مدرک مستند دارد؟</label><div class="flex gap-2"><button type="button" onclick="updateListItem('flagship_programs_list', ${idx}, 'has_document', 'بله'); renderStep();" class="flex-1 py-2 rounded-lg border-2 text-xs font-bold ${prog.has_document === 'بله' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white'}">بله</button><button type="button" onclick="updateListItem('flagship_programs_list', ${idx}, 'has_document', 'خیر'); renderStep();" class="flex-1 py-2 rounded-lg border-2 text-xs font-bold ${prog.has_document !== 'بله' ? 'border-rose-500 bg-rose-50 text-rose-800' : 'border-slate-200 bg-white'}">خیر</button></div></div>
+                    <div class="sm:col-span-1 flex justify-end pt-5"><button type="button" onclick="removeListItem('flagship_programs_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">✕</button></div>
+                    <div class="sm:col-span-12"><input type="text" value="${escapeHtml(prog.description || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'description', this.value)" placeholder="توضیحات یا نوع مستندات..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white" /></div>
                   </div>
                 `).join("")}
               </div>
-              ${noteBox("note7", "یادداشت و توضیحات بیشتر درباره برنامه‌های شاخص")}
+              ${noteBox("note7")}
             </div>
           `;
           break;
+
         case 7:
-          const coordSuccessors = successorsList.filter(s => !formData.coordinator_id || Number(s.coordinator_id) === Number(formData.coordinator_id));
-          html = `
-            <div class="space-y-4">
-              <div class="flex gap-3">
-                ${["دارد", "ندارد"].map(o => `<button type="button" onclick="updateField('has_successor', '${o}'); renderStep();" class="h-10 px-6 rounded-xl border-2 font-bold text-sm ${formData.has_successor === o ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 bg-white text-slate-700"}">${o}</button>`).join("")}
-              </div>
-              ${formData.has_successor === "دارد" ? `
-                <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 space-y-3">
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                    <div class="sm:col-span-5">
-                      <label class="block text-xs font-bold text-emerald-950 mb-1">نام و نام خانوادگی جانشین</label>
-                      <input type="text" value="${escapeHtml(formData.successor_name)}" oninput="updateField('successor_name', this.value)" placeholder="نام و نام خانوادگی جانشین" class="w-full rounded-xl border border-emerald-300 px-3.5 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-4">
-                      <label class="block text-xs font-bold text-emerald-950 mb-1">شماره تماس جانشین</label>
-                      <input type="text" dir="ltr" value="${escapeHtml(formData.successor_phone)}" oninput="updateField('successor_phone', this.value)" placeholder="09..." class="w-full rounded-xl border border-emerald-300 px-3.5 py-2 text-sm bg-white font-mono" />
-                    </div>
-                    <div class="sm:col-span-3">
-                      <button type="button" onclick="addSuccessorToList(formData.coordinator_id, formData.successor_name, formData.successor_phone)" class="w-full h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
-                        + افزودن به لیست جانشین رابطین
-                      </button>
-                    </div>
-                  </div>
-                  ${coordSuccessors.length ? `
-                    <div class="pt-3 border-t border-emerald-200/80 space-y-2">
-                      <div class="text-xs font-extrabold text-emerald-950">گروه جانشین رابطین ثبت‌شده (${coordSuccessors.length})</div>
-                      <div class="flex flex-wrap gap-2">
-                        ${coordSuccessors.map(s => `
-                          <div class="inline-flex items-center gap-2 bg-white border border-emerald-200 rounded-xl px-3 py-1.5 text-xs">
-                            <span class="font-bold text-slate-900">${escapeHtml(s.name)}</span>
-                            ${s.city ? `<span class="text-slate-500">(${escapeHtml(s.city)})</span>` : ""}
-                            ${s.phone ? `<span class="font-mono text-emerald-800" dir="ltr">${escapeHtml(s.phone)}</span>` : ""}
-                            <button type="button" onclick="removeSuccessorFromList('${escapeHtml(s.id)}')" class="text-rose-600 hover:text-rose-800 font-bold mr-1" title="حذف">✕</button>
-                          </div>
-                        `).join("")}
-                      </div>
-                    </div>
-                  ` : ""}
-                </div>
-              ` : ""}
-              ${noteBox("note8", "یادداشت و توضیحات بیشتر")}
-            </div>
-          `;
-          break;
-        case 8:
           if (!Array.isArray(formData.reciters_list)) formData.reciters_list = [{ name: "", phone: "", specialty: "", rank: "" }];
           html = `
             <div class="space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-slate-800">مشخصات قاریان شاخص</span>
-                <button type="button" onclick="addListItem('reciters_list', { name: '', phone: '', specialty: '', rank: '' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
-                  + افزودن قاری
-                </button>
+                <button type="button" onclick="addListItem('reciters_list', { name: '', phone: '', specialty: '', rank: '' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">+ افزودن قاری</button>
               </div>
               <div class="space-y-2.5">
                 ${formData.reciters_list.map((r, idx) => `
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 items-center">
-                    <div class="sm:col-span-3">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">نام قاری</label>
-                      <input type="text" value="${escapeHtml(r.name)}" oninput="updateListItem('reciters_list', ${idx}, 'name', this.value)" placeholder="نام و نام خانوادگی" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">شماره تماس</label>
-                      <input type="text" dir="ltr" value="${escapeHtml(r.phone)}" oninput="updateListItem('reciters_list', ${idx}, 'phone', this.value)" placeholder="09..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-mono" />
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">رشته / تخصص</label>
-                      <input type="text" value="${escapeHtml(r.specialty)}" oninput="updateListItem('reciters_list', ${idx}, 'specialty', this.value)" placeholder="تحقیق، ترتیل، حفظ..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-2">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">رتبه / سوابق</label>
-                      <input type="text" value="${escapeHtml(r.rank)}" oninput="updateListItem('reciters_list', ${idx}, 'rank', this.value)" placeholder="استانی/کشوری" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-1 flex justify-end pt-4 sm:pt-5">
-                      <button type="button" onclick="removeListItem('reciters_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="حذف">✕</button>
-                    </div>
+                    <div class="sm:col-span-3"><input type="text" value="${escapeHtml(r.name)}" oninput="updateListItem('reciters_list', ${idx}, 'name', this.value)" placeholder="نام قاری" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-3"><input type="text" dir="ltr" value="${escapeHtml(r.phone)}" oninput="updateListItem('reciters_list', ${idx}, 'phone', this.value)" placeholder="09..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-mono" /></div>
+                    <div class="sm:col-span-3"><input type="text" value="${escapeHtml(r.specialty)}" oninput="updateListItem('reciters_list', ${idx}, 'specialty', this.value)" placeholder="رشته / تخصص" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-2"><input type="text" value="${escapeHtml(r.rank)}" oninput="updateListItem('reciters_list', ${idx}, 'rank', this.value)" placeholder="رتبه / سوابق" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-1 flex justify-end"><button type="button" onclick="removeListItem('reciters_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">✕</button></div>
                   </div>
                 `).join("")}
               </div>
-              ${noteBox("note9", "یادداشت و توضیحات بیشتر")}
+              ${noteBox("note9")}
             </div>
           `;
           break;
-        case 9:
+
+        case 8:
           if (!Array.isArray(formData.sessions_list)) formData.sessions_list = [{ title: "", host: "", location: "", schedule: "" }];
           html = `
             <div class="space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-slate-800">مشخصات جلسات شاخص</span>
-                <button type="button" onclick="addListItem('sessions_list', { title: '', host: '', location: '', schedule: '' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
-                  + افزودن جلسه
-                </button>
+                <button type="button" onclick="addListItem('sessions_list', { title: '', host: '', location: '', schedule: '' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">+ افزودن جلسه</button>
               </div>
               <div class="space-y-2.5">
                 ${formData.sessions_list.map((sItem, idx) => `
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 items-center">
-                    <div class="sm:col-span-3">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">نام جلسه</label>
-                      <input type="text" value="${escapeHtml(sItem.title)}" oninput="updateListItem('sessions_list', ${idx}, 'title', this.value)" placeholder="عنوان جلسه" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">استاد / مسئول</label>
-                      <input type="text" value="${escapeHtml(sItem.host)}" oninput="updateListItem('sessions_list', ${idx}, 'host', this.value)" placeholder="نام مسئول" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">مکان</label>
-                      <input type="text" value="${escapeHtml(sItem.location)}" oninput="updateListItem('sessions_list', ${idx}, 'location', this.value)" placeholder="آدرس / مسجد" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-2">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">زمان برگزاری</label>
-                      <input type="text" value="${escapeHtml(sItem.schedule)}" oninput="updateListItem('sessions_list', ${idx}, 'schedule', this.value)" placeholder="روز و ساعت" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <div class="sm:col-span-1 flex justify-end pt-4 sm:pt-5">
-                      <button type="button" onclick="removeListItem('sessions_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="حذف">✕</button>
-                    </div>
+                    <div class="sm:col-span-3"><input type="text" value="${escapeHtml(sItem.title)}" oninput="updateListItem('sessions_list', ${idx}, 'title', this.value)" placeholder="نام جلسه" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-3"><input type="text" value="${escapeHtml(sItem.host)}" oninput="updateListItem('sessions_list', ${idx}, 'host', this.value)" placeholder="استاد / مسئول" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-3"><input type="text" value="${escapeHtml(sItem.location)}" oninput="updateListItem('sessions_list', ${idx}, 'location', this.value)" placeholder="مکان" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-2"><input type="text" value="${escapeHtml(sItem.schedule)}" oninput="updateListItem('sessions_list', ${idx}, 'schedule', this.value)" placeholder="زمان برگزاری" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" /></div>
+                    <div class="sm:col-span-1 flex justify-end"><button type="button" onclick="removeListItem('sessions_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">✕</button></div>
                   </div>
                 `).join("")}
               </div>
-              ${noteBox("note10", "یادداشت و توضیحات بیشتر")}
+              ${noteBox("note10")}
             </div>
           `;
           break;
-        case 10:
+
+        case 9:
           html = `
-            <div class="space-y-5">
-              <div>
-                <label class="block text-sm font-extrabold text-slate-800 mb-2">آیا جانشین در این جلسه حضور دارد؟</label>
-                <div class="flex gap-3">
-                  ${["بله", "خیر"].map(o => `<button type="button" onclick="updateField('successor_attended', '${o}'); renderStep();" class="px-6 py-2.5 rounded-xl border-2 font-bold ${formData.successor_attended === o ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200"}">${o}</button>`).join("")}
-                </div>
-              </div>
-              ${formData.successor_attended === "بله" ? `
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="text-xs font-extrabold text-amber-950">باکس ارزیابی جانشین (حضور هم‌زمان در جلسه)</div>
-                    <select onchange="const picked = successorsList.find(s=>s.id===this.value); if(picked){ updateField('selected_successor_id', picked.id); updateField('successor_eval_name', picked.name); updateField('successor_eval_phone', picked.phone); renderStep(); }" class="rounded-xl border border-amber-300 px-3 py-1.5 text-xs bg-white font-bold">
-                      <option value="">-- انتخاب از گروه جانشین رابطین --</option>
-                      ${successorsList.map(s => `<option value="${escapeHtml(s.id)}" ${formData.selected_successor_id === s.id ? "selected" : ""}>${escapeHtml(s.name)}${s.city ? " — " + escapeHtml(s.city) : ""}</option>`).join("")}
-                    </select>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input type="text" value="${escapeHtml(formData.successor_eval_name || formData.successor_name)}" oninput="updateField('successor_eval_name', this.value)" placeholder="نام جانشین" class="rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white" />
-                    <input type="text" dir="ltr" value="${escapeHtml(formData.successor_eval_phone || formData.successor_phone)}" oninput="updateField('successor_eval_phone', this.value)" placeholder="تلفن جانشین" class="rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white font-mono" />
-                    <select onchange="updateField('successor_eval_score', this.value)" class="rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">
-                      ${["عالی", "خوب", "متوسط", "نیازمند توانمندسازی"].map(sc => `<option value="${sc}" ${formData.successor_eval_score === sc ? "selected" : ""}>${sc}</option>`).join("")}
-                    </select>
-                  </div>
-                  <textarea rows="2" oninput="updateField('successor_eval_notes', this.value)" placeholder="ارزیابی عملکرد، انگیزه و آمادگی جانشین..." class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">${escapeHtml(formData.successor_eval_notes)}</textarea>
-                </div>
-              ` : ""}
-              <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
-                <div class="text-xs font-extrabold text-sky-950">ارزیابی تکمیلی پیش از تعیین وضعیت نهایی</div>
+            <div class="space-y-4">
+              <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">در روز چقدر وقت می‌گذارند؟</label>
-                    <input type="text" value="${escapeHtml(formData.daily_time_spent || '')}" oninput="updateField('daily_time_spent', this.value)" placeholder="مثلاً: ۳۰ دقیقه، ۱ تا ۲ ساعت در روز" class="w-full rounded-xl border border-sky-200 px-3 py-2 text-sm bg-white" />
+                    <label class="block text-xs font-bold text-slate-700 mb-1">رابط در روز چقدر وقت می‌گذارد؟</label>
+                    <input type="text" value="${escapeHtml(formData.daily_time_spent || '')}" oninput="updateField('daily_time_spent', this.value)" placeholder="مثلاً: ۳۰ دقیقه، ۱ ساعت در روز" class="w-full rounded-xl border border-sky-200 px-3 py-2 text-sm bg-white" />
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">در روز چقدر می‌توانند وقت بگذارند؟</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">در روز چقدر می‌تواند وقت بگذارد؟</label>
                     <input type="text" value="${escapeHtml(formData.daily_time_available || '')}" oninput="updateField('daily_time_available', this.value)" placeholder="مثلاً: حداکثر ۲ ساعت در روز" class="w-full rounded-xl border border-sky-200 px-3 py-2 text-sm bg-white" />
                   </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">آیا با گروه رابطین در فضای مجازی آشنایی دارند؟</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">میزان آشنایی با گروه رابطین در فضای مجازی</label>
                     <div class="flex gap-2">
-                      ${["بله", "تا حدی", "خیر"].map(o => `<button type="button" onclick="updateField('group_familiarity', '${o}'); renderStep();" class="flex-1 py-2 rounded-xl border-2 text-xs font-bold transition ${formData.group_familiarity === o ? 'border-sky-600 bg-sky-600 text-white' : 'border-sky-200 bg-white text-slate-700'}">${o}</button>`).join("")}
+                      ${["زیاد / کامل", "تا حدی", "ندارد"].map(o => `<button type="button" onclick="updateField('group_familiarity', '${o}'); renderStep();" class="flex-1 py-2 rounded-xl border-2 text-xs font-bold ${formData.group_familiarity === o ? 'border-sky-600 bg-sky-600 text-white' : 'border-sky-200 bg-white text-slate-700'}">${o}</button>`).join("")}
                     </div>
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">میزان تعامل در گروه رابطین فضای مجازی</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">میزان تعامل با گروه رابطین فضای مجازی</label>
                     <div class="flex gap-2">
-                      ${["زیاد", "متوسط", "کم / ندارد"].map(o => `<button type="button" onclick="updateField('group_interaction', '${o}'); renderStep();" class="flex-1 py-2 rounded-xl border-2 text-xs font-bold transition ${formData.group_interaction === o ? 'border-teal-600 bg-teal-600 text-white' : 'border-teal-200 bg-white text-slate-700'}">${o}</button>`).join("")}
+                      ${["زیاد", "متوسط", "کم / ندارد"].map(o => `<button type="button" onclick="updateField('group_interaction', '${o}'); renderStep();" class="flex-1 py-2 rounded-xl border-2 text-xs font-bold ${formData.group_interaction === o ? 'border-teal-600 bg-teal-600 text-white' : 'border-teal-200 bg-white text-slate-700'}">${o}</button>`).join("")}
                     </div>
                   </div>
                 </div>
+              </div>
+              ${noteBox("note6", "یادداشت زمان‌گذاری و تعامل")}
+            </div>
+          `;
+          break;
+
+        case 10:
+          const canEvalSuccessor = (formData.has_successor === "دارد" && formData.successor_attended === "بله");
+          if (!canEvalSuccessor) {
+            html = `
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center space-y-2">
+                <div class="text-sm font-extrabold text-slate-800">ارزیابی جانشین فعال نیست</div>
+                <p class="text-xs text-slate-600">این مرحله فقط زمانی فعال می‌شود که در <strong>مرحله ۱</strong> وضعیت جانشین «دارد» و حضور او در جلسه «حضور دارد» ثبت شده باشد. می‌توانید به مرحله بعد بروید.</p>
+              </div>
+            `;
+          } else {
+            const domains = Array.isArray(formData.successor_domains) ? formData.successor_domains : [];
+            const toggleDom = d => {
+              const idx = domains.indexOf(d);
+              if (idx === -1) domains.push(d); else domains.splice(idx, 1);
+              updateField('successor_domains', domains);
+              renderStep();
+            };
+            window.__toggleSucDom = toggleDom;
+            html = `
+              <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-extrabold text-amber-950">فرم خلاصه ارزیابی و شناسایی توانمندی‌های جانشین</div>
+                    <div class="text-xs text-amber-800">جانشین: <strong>${escapeHtml(formData.successor_eval_name || formData.successor_name || "ثبت‌نشده")}</strong></div>
+                  </div>
+                  <select onchange="updateField('successor_eval_score', this.value)" class="rounded-xl border border-amber-300 px-3 py-2 text-xs bg-white font-bold">
+                    ${["عالی", "خوب", "متوسط", "نیازمند توانمندسازی"].map(sc => `<option value="${sc}" ${formData.successor_eval_score === sc ? "selected" : ""}>سطح توانمندی: ${sc}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">حوزه‌های توانمندی جانشین</label>
+                  <div class="flex flex-wrap gap-2">
+                    ${["هماهنگی و اجرا", "فضای مجازی و رسانه", "شبکه‌سازی خادمیاران", "آموزش و تلاوت", "مستندسازی"].map(d => {
+                      const act = domains.includes(d);
+                      return `<button type="button" onclick="window.__toggleSucDom('${d}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold ${act ? "bg-amber-600 text-white border-amber-600" : "bg-white text-slate-700 border-amber-200"}">${d}</button>`;
+                    }).join("")}
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">نقاط قوت و آمادگی</label>
+                    <input type="text" value="${escapeHtml(formData.successor_strengths || '')}" oninput="updateField('successor_strengths', this.value)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">میزان آمادگی برای جانشینی</label>
+                    <select onchange="updateField('successor_readiness', this.value)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">
+                      ${["آماده برای پشتیبانی", "نیازمند همراهی کوتاه‌مدت", "در حال ارزیابی"].map(r => `<option value="${r}" ${formData.successor_readiness === r ? "selected" : ""}>${r}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+                <textarea rows="2" oninput="updateField('successor_eval_notes', this.value)" placeholder="یادداشت کوتاه ارزیاب درباره جانشین..." class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">${escapeHtml(formData.successor_eval_notes)}</textarea>
+              </div>
+            `;
+          }
+          break;
+
+        case 11:
+          html = `
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-extrabold text-slate-800 mb-1.5">تعهدات و پیگیری‌های جلسه بعد (رابط و جانشین)</label>
+                <textarea rows="4" oninput="updateField('next_commitments', this.value)" placeholder="اقدامات، مأموریت‌ها و پیگیری‌های توافق‌شده برای جلسه بعد..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.next_commitments)}</textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">سهم / مسئولیت جانشین در پیگیری‌ها</label>
+                <input type="text" value="${escapeHtml(formData.successor_commitments || '')}" oninput="updateField('successor_commitments', this.value)" placeholder="در صورت حضور/فعالیت جانشین..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              ${noteBox("note8", "یادداشت پیگیری")}
+            </div>
+          `;
+          break;
+
+        case 12:
+          html = `
+            <div class="space-y-5">
+              <div class="bg-slate-900 text-amber-300 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-extrabold">بخش محرمانه ارزیاب‌ها (سکرت)</div>
+                  <div class="text-xs text-slate-300 mt-0.5">تشخیص هوشمند وضعیت، تصمیم‌گیری و جمع‌بندی نهایی صرفاً برای ارزیاب‌ها</div>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">محرمانه</span>
               </div>
               <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div class="text-xs font-extrabold text-emerald-950">تشخیص و تعیین نهایی وضعیت رابط (فعال / نیمه‌فعال / غیرفعال)</div>
-                    <div class="text-[11px] text-slate-600 mt-0.5">پیشنهاد خودکار سیستم بر اساس شاخص‌ها: <strong class="text-emerald-900">${escapeHtml(computeSuggestedStatus(formData))}</strong> — امکان تغییر توسط ارزیاب‌ها وجود دارد.</div>
+                    <div class="text-xs font-extrabold text-emerald-950">تشخیص هوشمند وضعیت رابط (فعال / نیمه‌فعال / غیرفعال)</div>
+                    <div class="text-[11px] text-slate-600 mt-0.5">پیشنهاد سیستم: <strong class="text-emerald-900">${escapeHtml(computeSuggestedStatus(formData))}</strong></div>
                   </div>
-                  <button type="button" onclick="applySuggestedStatus()" class="h-8 px-3 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-xs font-bold hover:bg-emerald-100 transition">
-                    اعمال پیشنهاد سیستم
-                  </button>
+                  <button type="button" onclick="applySuggestedStatus()" class="h-8 px-3 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-xs font-bold hover:bg-emerald-100">اعمال پیشنهاد سیستم</button>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   ${["فعال", "نیمه‌فعال", "غیرفعال"].map(st => {
@@ -1343,21 +1336,15 @@
                   }).join("")}
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">تصمیمات و اقدامات متناسب با وضعیت (توجیه بیشتر، پیگیری یا تغییر رابط)</label>
-                  <input type="text" value="${escapeHtml(formData.status_decision || "")}" oninput="updateField('status_decision', this.value)" placeholder="مثلاً: برنامه‌ریزی ۲ جلسه توجیهی، بررسی جایگزینی، تقویت شبکه خادمیاران..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+                  <label class="block text-xs font-bold text-slate-700 mb-1">تصمیمات محرمانه ارزیاب‌ها (توجیه، پیگیری یا تغییر رابط)</label>
+                  <input type="text" value="${escapeHtml(formData.status_decision || "")}" oninput="updateField('status_decision', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-extrabold text-slate-800 mb-1.5">تعهدات و پیگیری‌های جلسه بعد</label>
-                  <textarea rows="3" oninput="updateField('next_commitments', this.value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.next_commitments)}</textarea>
-                </div>
-                <div>
-                  <label class="block text-xs font-extrabold text-slate-800 mb-1.5">جمع‌بندی نهایی جلسه</label>
-                  <textarea rows="3" oninput="updateField('final_summary', this.value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.final_summary)}</textarea>
-                </div>
+              <div>
+                <label class="block text-xs font-extrabold text-slate-800 mb-1.5">جمع‌بندی نهایی محرمانه جلسه توسط ارزیاب</label>
+                <textarea rows="4" oninput="updateField('final_summary', this.value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.final_summary)}</textarea>
               </div>
-              ${noteBox("note11", "یادداشت پایانی ارزیاب")}
+              ${noteBox("note11", "یادداشت محرمانه پایانی")}
             </div>
           `;
           break;
