@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بانک اطلاعاتی و ارزیابی شبکه رابطین</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            vazir: ['Vazirmatn', 'Tahoma', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+      background-color: #f3f6f4;
+      color: #1e293b;
+    }
+    .step-fade {
+      animation: fadeUp 0.22s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      header, footer, #toast-container, .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- هدر اصلی -->
+  <header class="bg-gradient-to-l from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight">بانک اطلاعاتی و ارزیابی شبکه رابطین</h1>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-emerald-100/90 mt-0.5">
+              <span>استان گلستان</span>
+              <span class="text-amber-300 font-semibold" id="live-jalali-clock">در حال بارگذاری تقویم شمسی...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center bg-black/25 p-1 rounded-xl border border-white/10 w-full lg:w-auto no-print">
+          <button id="tab-form-btn" onclick="switchTab('form')" class="flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-emerald-950 shadow-sm">
+            فرم ارزیابی مرحله‌ای
+          </button>
+          <button id="tab-admin-btn" onclick="switchTab('admin')" class="flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-emerald-100 hover:bg-white/10 flex items-center justify-center gap-2">
+            پنل ادمین و تاریخچه
+            <span id="admin-sessions-badge" class="bg-amber-400 text-emerald-950 text-xs font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- محتوای اصلی -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== بخش ۱: فرم ارزیابی چندجلسه‌ای ==================== -->
+    <section id="view-form" class="space-y-5">
+
+      <!-- نوار وضعیت و اکشن‌های جلسه -->
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-900/10 px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+            <span class="text-xs font-semibold text-emerald-900">مدت جلسه:</span>
+            <span id="auto-duration-display" class="text-xs sm:text-sm font-extrabold text-emerald-950">0 دقیقه</span>
+            <span id="auto-duration-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700">هدف ۴۵–۶۰ دقیقه</span>
+          </div>
+          <span id="auto-mode-chip" class="inline-flex items-center text-xs font-bold px-3 py-2 rounded-xl bg-teal-50 text-teal-900 border border-teal-200">
+            نشست: وبیناری
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span id="autosave-indicator" class="text-xs text-slate-400 ml-1">ذخیره خودکار</span>
+          <button type="button" onclick="startNewSessionForCurrentCoordinator()" class="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition whitespace-nowrap">
+            جلسه جدید
+          </button>
+          <button type="button" onclick="saveDraft(true)" class="h-9 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold transition whitespace-nowrap">
+            ذخیره پیش‌نویس
+          </button>
+          <button type="button" onclick="resetBlankDraft()" class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition whitespace-nowrap">
+            فرم خام
+          </button>
+        </div>
+      </div>
+
+      <!-- نوار پیشرفت ۱۱ مرحله -->
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-900/10 p-4">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span id="step-badge" class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center">1</span>
+            <h2 id="step-title" class="text-sm sm:text-base font-extrabold text-slate-900">اطلاعات جلسه، نحوه برگزاری، ارزیاب و زمان‌بندی شمسی</h2>
+          </div>
+          <span id="step-counter" class="text-xs font-bold text-emerald-800">مرحله ۱ از ۱۱</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+          <div id="progress-bar" class="bg-gradient-to-l from-emerald-600 to-teal-500 h-2.5 rounded-full transition-all duration-300" style="width:9.09%"></div>
+        </div>
+        <div id="step-pills" class="flex items-center gap-1.5 overflow-x-auto pt-3 pb-1 no-print"></div>
+      </div>
+
+      <!-- بنر مقایسه هوشمند با ارزیابی قبلی (در صورت برگزاری مجدد) -->
+      <div id="prev-session-comparison" class="hidden bg-amber-50/90 border border-amber-200 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-extrabold text-amber-950 flex flex-wrap items-center gap-2">
+            <span>مقایسه زنده با آخرین ارزیابی قبلی</span>
+            <span id="prev-session-meta" class="font-normal text-amber-800"></span>
+          </div>
+          <button onclick="openCoordinatorTimeline(Number(formData.coordinator_id))" class="text-xs font-bold text-emerald-800 hover:underline">
+            مشاهده تایم‌لاین و مقایسه کامل جلسات ←
+          </button>
+        </div>
+        <div id="prev-session-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs text-slate-800"></div>
+      </div>
+
+      <!-- بدنه فرم مرحله‌ای -->
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-900/10 p-5 sm:p-7 min-h-[390px] flex flex-col justify-between">
+        <div id="step-container" class="step-fade"></div>
+
+        <div class="flex items-center justify-between gap-3 pt-5 mt-8 border-t border-slate-100 no-print">
+          <button type="button" id="btn-prev" onclick="prevStep()" class="h-10 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+            مرحله قبل
+          </button>
+          <div class="flex items-center gap-2.5">
+            <button type="button" id="btn-next" onclick="nextStep()" class="h-10 px-6 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm transition shadow-sm whitespace-nowrap">
+              مرحله بعد
+            </button>
+            <button type="button" id="btn-save-session" onclick="saveSessionRecord()" class="hidden h-10 px-6 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-sm transition shadow-sm whitespace-nowrap">
+              ثبت نهایی
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== بخش ۲: پنل ادمین و تاریخچه چندجلسه‌ای ==================== -->
+    <section id="view-admin" class="hidden space-y-5">
+
+      <!-- کارت‌های آمار -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-900/10">
+          <div class="text-xs text-slate-500 font-medium">تعداد کل جلسات ثبت‌شده</div>
+          <div id="kpi-total-sessions" class="text-2xl font-extrabold text-slate-900 mt-2">0</div>
+          <div class="text-[11px] text-emerald-700 mt-1">تمامی دوره‌ها و پیگیری‌ها</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-900/10">
+          <div class="text-xs text-slate-500 font-medium">شهرستان‌های پوشش‌داده‌شده</div>
+          <div id="kpi-covered-cities" class="text-2xl font-extrabold text-emerald-700 mt-2">0 / 14</div>
+          <div id="kpi-coverage-pct" class="text-[11px] text-emerald-700 mt-1">0% پوشش</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-900/10">
+          <div class="text-xs text-slate-500 font-medium">تفکیک حضوری / وبیناری</div>
+          <div id="kpi-mode-split" class="text-xl font-extrabold text-teal-700 mt-2">0 / 0</div>
+          <div class="text-[11px] text-slate-500 mt-1">حضوری در برابر وبیناری</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-900/10">
+          <div class="text-xs text-slate-500 font-medium">جلسات در بازه ۴۵–۶۰ دقیقه</div>
+          <div id="kpi-optimal-duration" class="text-2xl font-extrabold text-amber-600 mt-2">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">استاندارد زمانی جلسات</div>
+        </div>
+      </div>
+
+      <!-- فیلترها و خروجی سه‌شیته -->
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-900/10 p-4 space-y-3 no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+          <select id="filter-coordinator" onchange="renderAdminView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+            <option value="all">همه شهرستان‌ها (۱۴ رابط)</option>
+          </select>
+          <select id="filter-session-num" onchange="renderAdminView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+            <option value="all">همه شماره‌های جلسه</option>
+          </select>
+          <select id="filter-mode" onchange="renderAdminView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+            <option value="all">حضوری و وبیناری</option>
+            <option value="حضوری">فقط حضوری</option>
+            <option value="وبیناری">فقط وبیناری</option>
+          </select>
+          <select id="filter-evaluator" onchange="renderAdminView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+            <option value="all">همه ارزیاب‌ها</option>
+            <option value="علی اکبر میرزایی">علی اکبر میرزایی</option>
+            <option value="حسین زارع بیدکی">حسین زارع بیدکی</option>
+            <option value="هر دو ارزیاب">هر دو ارزیاب</option>
+          </select>
+          <input id="filter-date-from" type="text" dir="ltr" oninput="renderAdminView()" placeholder="از تاریخ شمسی (1405/10/01)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono" />
+          <input id="filter-date-to" type="text" dir="ltr" oninput="renderAdminView()" placeholder="تا تاریخ شمسی (1405/12/29)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-950 cursor-pointer">
+            <input id="filter-latest-only" type="checkbox" onchange="renderAdminView()" class="w-4 h-4 accent-emerald-700 rounded" />
+            نمایش فقط آخرین جلسه هر رابط
+          </label>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportSheetCSV('sessions')" class="h-9 px-3.5 rounded-xl whitespace-nowrap bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+              CSV جلسات ارزیابی
+            </button>
+            <button onclick="exportSheetCSV('latest')" class="h-9 px-3.5 rounded-xl whitespace-nowrap bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+              CSV خلاصه وضعیت
+            </button>
+            <button onclick="exportSheetCSV('coordinators')" class="h-9 px-3.5 rounded-xl whitespace-nowrap bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold transition">
+              CSV رابطین
+            </button>
+            <button onclick="exportJSONBackup()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition">
+              پشتیبان JSON
+            </button>
+            <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition cursor-pointer">
+              بازیابی JSON
+              <input type="file" accept=".json" onchange="importJSONBackup(event)" class="hidden" />
+            </label>
+            <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition">
+              چاپ / PDF
+            </button>
+            <button onclick="clearHistoryConfirm()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+              پاکسازی تاریخچه
+            </button>
+            <button onclick="syncFromSheet(true)" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition">
+              همگام‌سازی با شیت
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- دسته‌بندی سه‌گانه وضعیت رابطین (فعال / نیمه‌فعال / غیرفعال) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-emerald-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+              رابطین فعال
+            </h3>
+            <span id="count-status-active" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900">0</span>
+          </div>
+          <p class="text-[11px] text-slate-500">پایداری فعالیت، شبکه خادمیاران و آشنایی مطلوب با مأموریت</p>
+          <div id="box-status-active" class="space-y-1.5 max-h-44 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-amber-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              نیازمند توجه بیشتر (نیمه‌فعال)
+            </h3>
+            <span id="count-status-semi" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900">0</span>
+          </div>
+          <p class="text-[11px] text-slate-500">نیازمند پیگیری مستمر، تقویت خادمیاران یا رفع گلوگاه‌ها</p>
+          <div id="box-status-semi" class="space-y-1.5 max-h-44 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-rose-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>
+              نیازمند جلسات توجیهی یا تغییر (غیرفعال)
+            </h3>
+            <span id="count-status-inactive" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-rose-100 text-rose-900">0</span>
+          </div>
+          <p class="text-[11px] text-slate-500">اولویت جلسات توجیهی بیشتر، تصمیم‌گیری یا تغییر رابط</p>
+          <div id="box-status-inactive" class="space-y-1.5 max-h-44 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+
+      <!-- جدول جلسات ثبت‌شده -->
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-900/10 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right">
+            <thead class="bg-emerald-50 text-emerald-950 border-b border-emerald-100 text-xs">
+              <tr>
+                <th class="py-3.5 px-3 font-extrabold">شناسه جلسه</th>
+                <th class="py-3.5 px-3 font-extrabold">رابط و شهرستان</th>
+                <th class="py-3.5 px-3 font-extrabold">شماره جلسه و نحوه برگزاری</th>
+                <th class="py-3.5 px-3 font-extrabold">تاریخ و ساعت شمسی</th>
+                <th class="py-3.5 px-3 font-extrabold">مدت</th>
+                <th class="py-3.5 px-3 font-extrabold">ارزیاب</th>
+                <th class="py-3.5 px-3 font-extrabold">وضعیت و خادمیار</th>
+                <th class="py-3.5 px-3 font-extrabold">جانشین</th>
+                <th class="py-3.5 px-3 font-extrabold text-center no-print">عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="admin-sessions-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- مودال جزئیات جلسه / مقایسه و تایم‌لاین رابط -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="bg-emerald-950 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="modal-title" class="font-extrabold text-base">جزئیات</h3>
+          <p id="modal-subtitle" class="text-xs text-emerald-200 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition">✕</button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-3 text-sm"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between no-print">
+        <div id="modal-actions" class="flex items-center gap-2"></div>
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>بانک اطلاعاتی و ارزیابی شبکه رابطین</span>
+      <span>ذخیره‌سازی محلی امن در مرورگر (localStorage) + خروجی CSV سه‌شیته</span>
+    </div>
+  </footer>
+
+  <script>
+    // ================== داده‌های پایه ==================
+    const COORDINATORS = [
+      { id: 1, name: "سیدجواد محمودی", city: "گرگان", phone: "09353671967", successorName: "", successorPhone: "" },
+      { id: 2, name: "حسن سادین", city: "آزادشهر", phone: "09113760488", successorName: "", successorPhone: "" },
+      { id: 3, name: "سیده فاطمه میرصادقی", city: "بندر گز", phone: "09118701085", successorName: "", successorPhone: "" },
+      { id: 4, name: "خانم یزرلو", city: "رامیان", phone: "09119770603", successorName: "", successorPhone: "" },
+      { id: 5, name: "مهدی عابدینی", city: "علی‌آباد کتول", phone: "09119641640", successorName: "سیده فاطمه جعفری", successorPhone: "09119656135" },
+      { id: 6, name: "صدیقه شهاب‌الدین", city: "کردکوی", phone: "09301719834", successorName: "خانم مهدیان", successorPhone: "09118669525" },
+      { id: 7, name: "خانم هاشم‌پور", city: "گنبد کاووس", phone: "09022762242", successorName: "لیلا شاهقلی", successorPhone: "09114191026" },
+      { id: 8, name: "آقای حسینی", city: "مینودشت", phone: "09115311395", successorName: "", successorPhone: "" },
+      { id: 9, name: "عبدالقادر دوجی", city: "مراوه‌تپه", phone: "09117689314", successorName: "", successorPhone: "" },
+      { id: 10, name: "سیدمهدی صفی‌الحسینی", city: "گالیکش", phone: "09117281996", successorName: "", successorPhone: "" },
+      { id: 11, name: "سمیه میرشکار", city: "کلاله", phone: "09010768508", successorName: "", successorPhone: "" },
+      { id: 12, name: "حمیدرضا شاهین‌نیا", city: "آق‌قلا", phone: "09111757562", successorName: "", successorPhone: "" },
+      { id: 13, name: "محمد شیخی", city: "بندر ترکمن", phone: "09112717923", successorName: "", successorPhone: "" },
+      { id: 14, name: "حسن غزنوی", city: "گمیشان", phone: "09112785891", successorName: "", successorPhone: "" }
+    ];
+
+
+    const SESSION_MODES = ["حضوری", "وبیناری"];
+    const ACTIVITY_AREAS = [
+      "آموزش روخوانی و روان‌خوانی",
+      "حفظ قرآن کریم",
+      "تلاوت و ترتیل",
+      "مفاهیم و تفسیر قرآن",
+      "برگزاری محافل و کرسی‌های تلاوت",
+      "مسابقات و جشنواره‌های قرآنی",
+      "شبکه‌سازی و جذب خادمیاران",
+      "سایر فعالیت‌های ترویجی و فرهنگی"
+    ];
+    const STEPS_META = [
+      { num: 1, title: "اطلاعات جلسه، نحوه برگزاری، ارزیاب و زمان‌بندی شمسی" },
+      { num: 2, title: "آخرین وضعیت فعالیت قرآنی رابط" },
+      { num: 3, title: "اقدامات انجام‌شده و حوزه‌های فعالیت" },
+      { num: 4, title: "تعداد شبکه خادمیاران قرآنی فعال شهرستان" },
+      { num: 5, title: "برگزاری جلسات با خادمیاران" },
+      { num: 6, title: "میزان آشنایی با مأموریت مرکز امور قرآنی" },
+      { num: 7, title: "برنامه شاخص انجام‌شده تاکنون" },
+      { num: 8, title: "وضعیت جانشین و مشخصات او" },
+      { num: 9, title: "قاری شاخص شهر و شهرستان" },
+      { num: 10, title: "جلسات شاخص شهر و شهرستان" },
+      { num: 11, title: "حضور جانشین، ارزیابی مستقل و جمع‌بندی نهایی" }
+    ];
+
+    const STORAGE_SESSIONS = "golestan_quran_sessions_v2";
+    const STORAGE_DRAFT = "golestan_quran_draft_v2";
+    const STORAGE_SUCCESSORS = "golestan_quran_successors_v1";
+    const SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxtpvEogm-kpmv-mgx9mHV_cNf57D3_TtAMuzAr1ucJ8A1t24_wneD5xn97FIGbzPcRHA/exec";
+    let isSheetSyncing = false;
+
+    function setSheetSyncStatus(text, isError = false) {
+      const el = document.getElementById("autosave-indicator");
+      if (!el) return;
+      el.textContent = text;
+      el.className = isError ? "text-xs text-rose-600 font-bold ml-1" : "text-xs text-emerald-700 font-semibold ml-1";
+    }
+
+    function pushSessionToSheet(sessionObj) {
+      if (!SHEET_WEBAPP_URL) return;
+      setSheetSyncStatus("در حال ارسال به شیت...");
+      fetch(SHEET_WEBAPP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "upsert_session",
+          session: sessionObj,
+          coordinator: COORDINATORS.find(c => c.id === Number(sessionObj.coordinator_id)) || {}
+        })
+      })
+        .then(() => setSheetSyncStatus("ارسال به شیت انجام شد"))
+        .catch(() => setSheetSyncStatus("خطا در ارسال به شیت", true));
+    }
+
+    function pushClearHistoryToSheet() {
+      if (!SHEET_WEBAPP_URL) return;
+      fetch(SHEET_WEBAPP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "clear_sessions" })
+      }).catch(() => {});
+    }
+
+    function syncFromSheet(showFeedback = false) {
+      if (!SHEET_WEBAPP_URL || isSheetSyncing) return;
+      isSheetSyncing = true;
+      setSheetSyncStatus("در حال دریافت از شیت...");
+      const url = `${SHEET_WEBAPP_URL}?action=list_sessions&_t=${Date.now()}`;
+      fetch(url, { method: "GET" })
+        .then(res => res.json())
+        .then(data => {
+          const remoteList = Array.isArray(data) ? data : (data.sessions || []);
+          if (Array.isArray(remoteList)) {
+            const map = new Map(sessions.map(s => [s.session_id, s]));
+            remoteList.forEach(s => {
+              if (s && s.session_id) {
+                if (typeof s.evaluators === "string") s.evaluators = s.evaluators.split("|").map(x => x.trim()).filter(Boolean);
+                if (typeof s.activity_areas === "string") s.activity_areas = s.activity_areas.split("|").map(x => x.trim()).filter(Boolean);
+                map.set(s.session_id, s);
+              }
+            });
+            sessions = Array.from(map.values());
+            saveSessionsStorage();
+            renderAdminView();
+            setSheetSyncStatus("همگام‌سازی شیت انجام شد");
+            if (showFeedback) showToast("داده‌ها با Google Sheets همگام‌سازی شدند.", "success");
+          }
+        })
+        .catch(() => {
+          setSheetSyncStatus("خواندن شیت (نیاز به دسترسی doGet)", true);
+          if (showFeedback) showToast("دریافت مستقیم از شیت انجام نشد؛ بررسی کنید doGet خروجی JSON بدهد.", "warning");
+        })
+        .finally(() => { isSheetSyncing = false; });
+    }
+
+
+    let successorsList = loadSuccessors();
+
+    function loadSuccessors() {
+      try {
+        const raw = safeStorageGet(STORAGE_SUCCESSORS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return COORDINATORS
+        .filter(c => c.successorName)
+        .map((c, idx) => ({
+          id: "SUC-" + (idx + 1),
+          coordinator_id: c.id,
+          city: c.city,
+          name: c.successorName,
+          phone: c.successorPhone || ""
+        }));
+    }
+
+    function saveSuccessorsStorage() {
+      safeStorageSet(STORAGE_SUCCESSORS, JSON.stringify(successorsList));
+    }
+
+    function addSuccessorToList(coordId, name, phone) {
+      const cleanName = (name || "").trim();
+      const cleanPhone = (phone || "").trim();
+      if (!cleanName) {
+        showToast("لطفاً نام و نام خانوادگی جانشین را وارد کنید.", "warning");
+        return;
+      }
+      const c = COORDINATORS.find(x => x.id === Number(coordId));
+      const exists = successorsList.find(s =>
+        Number(s.coordinator_id) === Number(coordId || 0) && s.name === cleanName
+      );
+      if (exists) {
+        exists.phone = cleanPhone || exists.phone;
+        saveSuccessorsStorage();
+        showToast(`اطلاعات «${cleanName}» در لیست جانشین رابطین به‌روزرسانی شد.`, "info");
+      } else {
+        successorsList.push({
+          id: "SUC-" + Date.now(),
+          coordinator_id: coordId ? Number(coordId) : "",
+          city: c ? c.city : "",
+          name: cleanName,
+          phone: cleanPhone
+        });
+        saveSuccessorsStorage();
+        showToast(`«${cleanName}» به لیست جانشین رابطین اضافه شد.`, "success");
+      }
+      // همچنین در فیلد ارزیابی جلسه (مرحله ۱۱) هم مقداردهی می‌شود
+      formData.successor_name = cleanName;
+      formData.successor_phone = cleanPhone;
+      formData.successor_eval_name = cleanName;
+      formData.successor_eval_phone = cleanPhone;
+      saveDraft(false);
+      renderStep();
+    }
+
+    function removeSuccessorFromList(sucId) {
+      successorsList = successorsList.filter(s => s.id !== sucId);
+      saveSuccessorsStorage();
+      renderStep();
+      renderAdminView();
+      showToast("جانشین از لیست حذف شد.", "info");
+    }
+
+    // کمکی برای لیست‌های فرمی دینامیک (افزودن/حذف ردیف)
+    function addListItem(fieldKey, emptyObj) {
+      if (!Array.isArray(formData[fieldKey])) formData[fieldKey] = [];
+      formData[fieldKey].push(emptyObj);
+      saveDraft(false);
+      renderStep();
+    }
+    function removeListItem(fieldKey, index) {
+      if (!Array.isArray(formData[fieldKey])) return;
+      formData[fieldKey].splice(index, 1);
+      saveDraft(false);
+      renderStep();
+    }
+    function updateListItem(fieldKey, index, subKey, val) {
+      if (!Array.isArray(formData[fieldKey])) formData[fieldKey] = [];
+      if (!formData[fieldKey][index]) formData[fieldKey][index] = {};
+      formData[fieldKey][index][subKey] = val;
+      if (fieldKey === "khademin_list") {
+        formData.khademin_count = formData.khademin_list.filter(x => (x.name || "").trim()).length;
+      }
+      saveDraft(false);
+    }
+
+    // ================== تبدیل دقیق میلادی به شمسی ==================
+    const PERSIAN_WEEKDAYS = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+
+    function gregorianToJalali(gy, gm, gd) {
+      const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+      let jy = gy <= 1600 ? 0 : 979;
+      gy -= gy <= 1600 ? 621 : 1600;
+      const gy2 = gm > 2 ? gy + 1 : gy;
+      let days = 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) +
+        Math.floor((gy2 + 399) / 400) - 80 + gd + g_d_m[gm - 1];
+      jy += 33 * Math.floor(days / 12053);
+      days %= 12053;
+      jy += 4 * Math.floor(days / 1461);
+      days %= 1461;
+      jy += Math.floor((days - 1) / 365);
+      if (days > 365) days = (days - 1) % 365;
+      const jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+      const jd = 1 + (days < 186 ? days % 31 : (days - 186) % 30);
+      return [jy, jm, jd];
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function getNowJalaliInfo() {
+      const now = new Date();
+      const [jy, jm, jd] = gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const dateStr = `${jy}/${pad2(jm)}/${pad2(jd)}`;
+      const timeStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+      const weekday = PERSIAN_WEEKDAYS[now.getDay()];
+      return { dateStr, timeStr, weekday, iso: now.toISOString(), ms: now.getTime() };
+    }
+
+    function updateLiveClock() {
+      const info = getNowJalaliInfo();
+      const el = document.getElementById("live-jalali-clock");
+      if (el) {
+        el.textContent = `${info.weekday} ${info.dateStr} — ساعت ${info.timeStr}`;
+      }
+      updateAutoDurationUI();
+    }
+
+    // ================== محاسبه خودکار مدت زمان جلسه ==================
+    function parseTimeToMinutes(timeStr) {
+      if (!timeStr || typeof timeStr !== "string") return null;
+      const m = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const h = Number(m[1]);
+      const min = Number(m[2]);
+      if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+      return h * 60 + min;
+    }
+
+    function calculateDurationMinutes(startStr, endStr, fallbackStartMs = null) {
+      const s = parseTimeToMinutes(startStr);
+      const e = parseTimeToMinutes(endStr);
+      if (s !== null && e !== null) {
+        let diff = e - s;
+        if (diff < 0) diff += 24 * 60;
+        return diff;
+      }
+      if (s !== null && !endStr) {
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        let diff = nowMin - s;
+        if (diff < 0) diff = 0;
+        return diff;
+      }
+      if (fallbackStartMs) {
+        return Math.max(0, Math.round((Date.now() - fallbackStartMs) / 60000));
+      }
+      return 0;
+    }
+
+    function updateAutoDurationUI() {
+      const dur = calculateDurationMinutes(formData.start_time, formData.end_time, formData.opened_at_ms);
+      formData.duration_minutes = dur;
+
+      const displayEl = document.getElementById("auto-duration-display");
+      const badgeEl = document.getElementById("auto-duration-badge");
+      const modeChip = document.getElementById("auto-mode-chip");
+
+      if (displayEl) {
+        displayEl.textContent = formData.end_time ? `${dur} دقیقه (قطعی)` : `${dur} دقیقه (تا این لحظه)`;
+      }
+      if (badgeEl) {
+        if (dur < 45) {
+          badgeEl.textContent = "هدف ۴۵–۶۰ دقیقه";
+          badgeEl.className = "text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700";
+        } else if (dur <= 60) {
+          badgeEl.textContent = "بازه استاندارد (۴۵–۶۰)";
+          badgeEl.className = "text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-200 text-emerald-950";
+        } else {
+          badgeEl.textContent = "بیش از ۶۰ دقیقه";
+          badgeEl.className = "text-[11px] font-semibold px-2 py-0.5 rounded-md bg-rose-200 text-rose-950";
+        }
+      }
+      if (modeChip) {
+        const mode = formData.session_mode || "وبیناری";
+        modeChip.textContent = `نشست: ${mode}`;
+        modeChip.className = mode === "حضوری"
+          ? "text-xs font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-900 border border-amber-200"
+          : "text-xs font-bold px-3 py-2 rounded-xl bg-teal-50 text-teal-900 border border-teal-200";
+      }
+    }
+
+    // ================== وضعیت برنامه ==================
+    let sessions = loadSessions();
+    let currentStep = 1;
+    let formData = createEmptySession();
+
+    function generateSessionId(coordId) {
+      const j = getNowJalaliInfo().dateStr.replace(/\//g, "");
+      const rnd = Math.floor(100 + Math.random() * 900);
+      return `SES-${j}-C${pad2(coordId || 0)}-${rnd}`;
+    }
+
+    function createEmptySession(coordId = "", prevSession = null) {
+      const j = getNowJalaliInfo();
+      const coord = COORDINATORS.find(c => c.id === Number(coordId));
+      const existingCount = coordId ? getCoordinatorSessions(coordId).length : 0;
+      const nextSessionNumber = prevSession
+        ? Math.max(Number(prevSession.session_number || existingCount), existingCount) + 1
+        : (existingCount > 0 ? existingCount + 1 : 1);
+      return {
+        session_id: generateSessionId(coordId),
+        coordinator_id: coordId ? Number(coordId) : "",
+        prev_session_id: prevSession ? prevSession.session_id : "",
+        session_number: nextSessionNumber,
+        session_mode: prevSession ? (prevSession.session_mode || "وبیناری") : "وبیناری",
+        evaluators: ["علی اکبر میرزایی"],
+        jalali_date: j.dateStr,
+        weekday: j.weekday,
+        start_time: j.timeStr,
+        end_time: "",
+        duration_minutes: 0,
+        opened_at_ms: j.ms,
+        created_at_jalali: `${j.dateStr} - ${j.timeStr}`,
+        created_at_iso: j.iso,
+        note1: "",
+        activity_status: prevSession ? prevSession.activity_status : "فعال",
+        note2: "",
+        activity_areas: prevSession ? [...(prevSession.activity_areas || [])] : [],
+        note3: "",
+        khademin_count: prevSession ? prevSession.khademin_count : "",
+        note4: "",
+        had_meetings_with_khademin: prevSession ? prevSession.had_meetings_with_khademin : "بله",
+        meetings_frequency: prevSession ? prevSession.meetings_frequency : "",
+        note5: "",
+        mission_familiarity: prevSession ? prevSession.mission_familiarity : "کاملاً آشنا",
+        note6: "",
+        flagship_program: prevSession ? prevSession.flagship_program : "",
+        note7: "",
+        has_successor: coord && coord.successorName ? "دارد" : (prevSession ? prevSession.has_successor : "ندارد"),
+        successor_name: coord && coord.successorName ? coord.successorName : (prevSession ? prevSession.successor_name : ""),
+        successor_phone: coord && coord.successorPhone ? coord.successorPhone : (prevSession ? prevSession.successor_phone : ""),
+        note8: "",
+        prominent_reciter: prevSession ? prevSession.prominent_reciter : "",
+        note9: "",
+        prominent_sessions: prevSession ? prevSession.prominent_sessions : "",
+        note10: "",
+        successor_attended: "خیر",
+        successor_eval_name: coord && coord.successorName ? coord.successorName : "",
+        successor_eval_phone: coord && coord.successorPhone ? coord.successorPhone : "",
+        successor_eval_score: "خوب",
+        successor_eval_notes: "",
+        khademin_list: prevSession && Array.isArray(prevSession.khademin_list) ? JSON.parse(JSON.stringify(prevSession.khademin_list)) : [{ name: "", phone: "", role: "خادمیار" }],
+        reciters_list: prevSession && Array.isArray(prevSession.reciters_list) ? JSON.parse(JSON.stringify(prevSession.reciters_list)) : [{ name: "", phone: "", specialty: "", rank: "" }],
+        sessions_list: prevSession && Array.isArray(prevSession.sessions_list) ? JSON.parse(JSON.stringify(prevSession.sessions_list)) : [{ title: "", host: "", location: "", schedule: "" }],
+        session_participants_group: ["رابطین"],
+        selected_successor_id: "",
+        next_commitments: "",
+        final_summary: "",
+        note11: ""
+      };
+    }
+
+    function loadSessions() {
+      try {
+        const raw = safeStorageGet(STORAGE_SESSIONS);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSessionsStorage() {
+      safeStorageSet(STORAGE_SESSIONS, JSON.stringify(sessions));
+      const _b = document.getElementById("admin-sessions-badge"); if (_b) _b.textContent = sessions.length;
+    }
+
+    function saveDraft(showToastFlag = false) {
+      formData.duration_minutes = calculateDurationMinutes(formData.start_time, formData.end_time, formData.opened_at_ms);
+      safeStorageSet(STORAGE_DRAFT, JSON.stringify({ currentStep, formData }));
+      const nowTime = getNowJalaliInfo().timeStr;
+      document.getElementById("autosave-indicator").textContent = `ذخیره خودکار: ${nowTime}`;
+      if (showToastFlag) showToast("پیش‌نویس جلسه ذخیره شد.", "success");
+    }
+
+    function loadDraft() {
+      try {
+        const raw = safeStorageGet(STORAGE_DRAFT);
+        if (raw) {
+          const d = JSON.parse(raw);
+          if (d && d.formData) {
+            formData = { ...createEmptySession(), ...d.formData };
+            if (!formData.session_mode) formData.session_mode = "وبیناری";
+            currentStep = d.currentStep || 1;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = "info") {
+      const box = document.getElementById("toast-container");
+      const cls = {
+        success: "bg-emerald-800 text-white",
+        error: "bg-rose-700 text-white",
+        warning: "bg-amber-600 text-white",
+        info: "bg-slate-800 text-white"
+      }[type] || "bg-slate-800 text-white";
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold transition-all duration-300 ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 3000);
+    }
+
+    // ================== جلسات قبلی و مقایسه هوشمند ==================
+    function getCoordinatorSessions(coordId) {
+      return sessions
+        .filter(s => Number(s.coordinator_id) === Number(coordId))
+        .sort((a, b) => (a.created_at_iso || "").localeCompare(b.created_at_iso || ""));
+    }
+
+    function formatDeltaBadge(prevVal, currVal, unit = "") {
+      const p = Number(prevVal);
+      const c = Number(currVal);
+      if (isNaN(p) || isNaN(c) || (prevVal === "" && currVal === "")) return "";
+      const diff = c - p;
+      if (diff > 0) return `<span class="inline-block mr-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">+${diff}${unit}</span>`;
+      if (diff < 0) return `<span class="inline-block mr-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 text-[10px] font-bold">${diff}${unit}</span>`;
+      return `<span class="inline-block mr-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">بدون تغییر</span>`;
+    }
+
+    function renderComparisonBanner() {
+      const box = document.getElementById("prev-session-comparison");
+      if (!formData.coordinator_id) {
+        box.classList.add("hidden");
+        return;
+      }
+      const list = getCoordinatorSessions(formData.coordinator_id).filter(s => s.session_id !== formData.session_id);
+      if (list.length === 0) {
+        box.classList.add("hidden");
+        return;
+      }
+      const prev = list[list.length - 1];
+      box.classList.remove("hidden");
+      document.getElementById("prev-session-meta").textContent = `(جلسه ${prev.session_number || 1} • ${prev.session_mode || "وبیناری"} — ${prev.jalali_date} ساعت ${prev.start_time || "-"})`;
+
+      const statusChanged = prev.activity_status !== formData.activity_status;
+      const missionChanged = prev.mission_familiarity !== formData.mission_familiarity;
+      const khademinDelta = formatDeltaBadge(prev.khademin_count || 0, formData.khademin_count || 0, " نفر");
+
+      document.getElementById("prev-session-grid").innerHTML = `
+        <div class="bg-white/90 rounded-xl p-2.5 border border-amber-200">
+          <span class="text-amber-800 block text-[11px]">وضعیت فعالیت</span>
+          <div class="mt-0.5">
+            <strong>${escapeHtml(prev.activity_status)}</strong>
+            ${statusChanged ? `<span class="text-emerald-700 font-bold"> ← ${escapeHtml(formData.activity_status)}</span>` : `<span class="text-slate-500"> (ثابت)</span>`}
+          </div>
+        </div>
+        <div class="bg-white/90 rounded-xl p-2.5 border border-amber-200">
+          <span class="text-amber-800 block text-[11px]">شبکه خادمیاران</span>
+          <div class="mt-0.5">
+            <strong>${prev.khademin_count || 0} ← ${formData.khademin_count || 0} نفر</strong>
+            ${khademinDelta}
+          </div>
+        </div>
+        <div class="bg-white/90 rounded-xl p-2.5 border border-amber-200">
+          <span class="text-amber-800 block text-[11px]">آشنایی با مأموریت</span>
+          <div class="mt-0.5">
+            <strong>${escapeHtml(prev.mission_familiarity)}</strong>
+            ${missionChanged ? `<span class="text-emerald-700 font-bold"> ← ${escapeHtml(formData.mission_familiarity)}</span>` : `<span class="text-slate-500"> (ثابت)</span>`}
+          </div>
+        </div>
+        <div class="bg-white/90 rounded-xl p-2.5 border border-amber-200">
+          <span class="text-amber-800 block text-[11px]">تعهدات / جمع‌بندی قبلی</span>
+          <strong class="line-clamp-1 mt-0.5">${escapeHtml(prev.next_commitments || prev.final_summary || "ثبت نشده")}</strong>
+        </div>
+      `;
+    }
+
+    function startNewSessionForCurrentCoordinator() {
+      if (!formData.coordinator_id) {
+        showToast("ابتدا یک رابط را انتخاب کنید.", "warning");
+        return;
+      }
+      const list = getCoordinatorSessions(formData.coordinator_id);
+      const prev = list.length ? list[list.length - 1] : null;
+      formData = createEmptySession(formData.coordinator_id, prev);
+      currentStep = 1;
+      saveDraft(false);
+      renderStep();
+      showToast(prev ? `جلسه جدید با ارجاع به ${prev.session_id} ساخته شد.` : "جلسه جدید برای رابط ساخته شد.", "success");
+    }
+
+    function resetBlankDraft() {
+      formData = createEmptySession();
+      currentStep = 1;
+      safeStorageRemove(STORAGE_DRAFT);
+      renderStep();
+      showToast("فرم خام آماده شد.", "info");
+    }
+
+    // ================== رندر فرم مرحله‌ای ==================
+    function escapeHtml(v) {
+      return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function updateField(key, val) {
+      formData[key] = val;
+      if (key === "start_time" || key === "end_time" || key === "session_mode") {
+        updateAutoDurationUI();
+      }
+      if (["activity_status", "khademin_count", "mission_familiarity"].includes(key)) {
+        renderComparisonBanner();
+      }
+      saveDraft(false);
+    }
+
+    function toggleEvaluator(ev) {
+      const idx = formData.evaluators.indexOf(ev);
+      if (idx === -1) formData.evaluators.push(ev);
+      else if (formData.evaluators.length > 1) formData.evaluators.splice(idx, 1);
+      saveDraft(false);
+      renderStep();
+    }
+
+    function toggleArea(area) {
+      const idx = formData.activity_areas.indexOf(area);
+      if (idx === -1) formData.activity_areas.push(area);
+      else formData.activity_areas.splice(idx, 1);
+      saveDraft(false);
+      renderStep();
+    }
+
+    function onCoordChange(val) {
+      const id = val ? Number(val) : "";
+      const list = id ? getCoordinatorSessions(id) : [];
+      const prev = list.length ? list[list.length - 1] : null;
+      formData = createEmptySession(id, prev);
+      saveDraft(false);
+      renderStep();
+    }
+
+    function noteBox(key, label = "یادداشت ارزیاب") {
+      return `
+        <div class="mt-5 pt-4 border-t border-dashed border-slate-200">
+          <label class="block text-xs font-extrabold text-slate-700 mb-2">${label}</label>
+          <textarea rows="3" oninput="updateField('${key}', this.value)" placeholder="نکات کلیدی، توضیحات تکمیلی و مصوبات این مرحله را وارد کنید..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50/60 focus:outline-none focus:ring-2 focus:ring-emerald-600">${escapeHtml(formData[key])}</textarea>
+        </div>
+      `;
+    }
+
+    function renderProgress() {
+      const meta = STEPS_META[currentStep - 1];
+      document.getElementById("step-badge").textContent = currentStep;
+      document.getElementById("step-title").textContent = meta.title;
+      document.getElementById("step-counter").textContent = `مرحله ${currentStep} از ${STEPS_META.length}`;
+      document.getElementById("progress-bar").style.width = `${(currentStep / STEPS_META.length) * 100}%`;
+
+      document.getElementById("step-pills").innerHTML = STEPS_META.map(s => {
+        const active = s.num === currentStep;
+        return `<button onclick="goToStep(${s.num})" title="${s.title}" class="shrink-0 px-2.5 py-1 rounded-lg border text-xs font-bold transition ${active ? "bg-emerald-700 text-white border-emerald-700" : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"}">${s.num}</button>`;
+      }).join("");
+
+      document.getElementById("btn-prev").disabled = currentStep === 1;
+      document.getElementById("btn-next").classList.toggle("hidden", currentStep === STEPS_META.length);
+      document.getElementById("btn-save-session").classList.toggle("hidden", currentStep !== STEPS_META.length);
+      updateAutoDurationUI();
+      renderComparisonBanner();
+    }
+
+    function renderStep() {
+      renderProgress();
+      const container = document.getElementById("step-container");
+      const coord = COORDINATORS.find(c => c.id === Number(formData.coordinator_id));
+      let html = "";
+
+      switch (currentStep) {
+        case 1:
+          html = `
+            <div class="space-y-5">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-extrabold text-slate-800 mb-1.5">انتخاب رابط *</label>
+                  <select onchange="onCoordChange(this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                    <option value="">-- انتخاب رابط --</option>
+                    ${COORDINATORS.map(c => {
+                      const cnt = getCoordinatorSessions(c.id).length;
+                      return `<option value="${c.id}" ${Number(formData.coordinator_id) === c.id ? "selected" : ""}>${c.id}. ${c.name} — ${c.city} (${cnt} جلسه)</option>`;
+                    }).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-800 mb-1.5">شماره جلسه *</label>
+                  <input type="number" min="1" value="${escapeHtml(formData.session_number || 1)}" oninput="updateField('session_number', Math.max(1, Number(this.value) || 1))" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-extrabold bg-white" />
+                </div>
+              </div>
+
+              <!-- نحوه برگزاری نشست: حضوری یا وبیناری -->
+              <div>
+                <label class="block text-xs font-extrabold text-slate-800 mb-2">نحوه برگزاری نشست *</label>
+                <div class="grid grid-cols-2 sm:flex gap-3">
+                  ${SESSION_MODES.map(mode => {
+                    const active = (formData.session_mode || "وبیناری") === mode;
+                    const activeCls = mode === "حضوری"
+                      ? "border-amber-500 bg-amber-50 text-amber-950"
+                      : "border-teal-600 bg-teal-50 text-teal-950";
+                    return `
+                      <button type="button" onclick="updateField('session_mode', '${mode}'); renderStep();" class="px-6 py-2.5 rounded-xl border-2 font-extrabold text-sm transition ${active ? activeCls : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}">
+                        ${mode === "حضوری" ? "نشست حضوری" : "نشست وبیناری"}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold text-slate-800 mb-2">ارزیاب‌های حاضر در جلسه</label>
+                <div class="flex flex-wrap gap-2.5">
+                  ${["علی اکبر میرزایی", "حسین زارع بیدکی"].map(ev => {
+                    const checked = formData.evaluators.includes(ev);
+                    return `
+                      <label class="px-4 py-2.5 rounded-xl border cursor-pointer text-sm font-bold flex items-center gap-2 ${checked ? "bg-emerald-50 border-emerald-600 text-emerald-950" : "bg-white border-slate-200 text-slate-600"}">
+                        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleEvaluator('${ev}')" class="w-4 h-4 accent-emerald-700" />
+                        ${ev}
+                      </label>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">تاریخ شمسی</label>
+                  <input type="text" dir="ltr" value="${escapeHtml(formData.jalali_date)}" oninput="updateField('jalali_date', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">ساعت شروع</label>
+                  <input type="text" dir="ltr" value="${escapeHtml(formData.start_time)}" oninput="updateField('start_time', this.value)" placeholder="09:08" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">ساعت پایان</label>
+                  <input type="text" dir="ltr" value="${escapeHtml(formData.end_time)}" oninput="updateField('end_time', this.value)" placeholder="10:03" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono bg-white" />
+                </div>
+              </div>
+
+              ${coord ? `
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <div><strong>${coord.name}</strong> — شهرستان ${coord.city} (<span class="font-mono" dir="ltr">${coord.phone}</span>)</div>
+                  <div class="text-xs text-emerald-900 font-bold">
+                    ${coord.successorName ? `جانشین ثبت‌شده: ${coord.successorName} (${coord.successorPhone})` : "جانشین ثبت‌شده: ندارد"}
+                  </div>
+                </div>
+              ` : ""}
+              ${noteBox("note1", "یادداشت ارزیاب")}
+            </div>
+          `;
+          break;
+        case 2:
+          const suggestedNow = computeSuggestedStatus(formData);
+          html = `
+            <div class="space-y-4">
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 space-y-1.5">
+                <div class="font-extrabold text-emerald-950">تشخیص وضعیت (فعال / نیمه‌فعال / غیرفعال) به مرحله ۱۱ منتقل شد</div>
+                <p class="text-xs text-slate-600">این شاخص در ارزیابی اولیه پرسیده نمی‌شود؛ در مرحله آخر، سیستم بر اساس داده‌های ثبت‌شده پیشنهاد می‌دهد و ارزیاب‌ها وضعیت نهایی را تأیید یا تغییر می‌دهند.</p>
+                <div class="text-xs font-bold text-teal-800 pt-1">پیشنهاد اولیه فعلی سیستم: ${escapeHtml(suggestedNow)}</div>
+              </div>
+              ${noteBox("note2", "توضیحات وضعیت فعالیت")}
+            </div>
+          `;
+          break;
+        case 3:
+          html = `
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${ACTIVITY_AREAS.map(a => {
+                  const checked = formData.activity_areas.includes(a);
+                  return `<label class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer ${checked ? "bg-emerald-50 border-emerald-500 font-bold text-emerald-950" : "bg-white border-slate-200"}"><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleArea('${a}')" class="w-4 h-4 accent-emerald-700" /><span class="text-sm">${a}</span></label>`;
+                }).join("")}
+              </div>
+              ${noteBox("note3")}
+            </div>
+          `;
+          break;
+        case 4:
+          if (!Array.isArray(formData.khademin_list)) formData.khademin_list = [{ name: "", phone: "", role: "خادمیار" }];
+          html = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-end justify-between gap-3">
+                <div class="max-w-xs w-full">
+                  <label class="block text-xs font-extrabold text-slate-800 mb-1.5">تعداد کل خادمیاران و یاوران فعال</label>
+                  <input type="number" min="0" value="${escapeHtml(formData.khademin_count)}" oninput="updateField('khademin_count', this.value)" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-base font-extrabold" />
+                </div>
+                <button type="button" onclick="addListItem('khademin_list', { name: '', phone: '', role: 'خادمیار' })" class="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
+                  + افزودن خادمیار / یاور
+                </button>
+              </div>
+              <div class="space-y-2.5">
+                ${formData.khademin_list.map((item, idx) => `
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 items-center">
+                    <div class="sm:col-span-4">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">نام و نام خانوادگی</label>
+                      <input type="text" value="${escapeHtml(item.name)}" oninput="updateListItem('khademin_list', ${idx}, 'name', this.value)" placeholder="نام خادمیار یا یاور" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-4">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">شماره تماس</label>
+                      <input type="text" dir="ltr" value="${escapeHtml(item.phone)}" oninput="updateListItem('khademin_list', ${idx}, 'phone', this.value)" placeholder="09..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-mono" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">نقش / گروه</label>
+                      <select onchange="updateListItem('khademin_list', ${idx}, 'role', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+                        <option value="خادمیار" ${item.role === "خادمیار" ? "selected" : ""}>خادمیار</option>
+                        <option value="یاور" ${item.role === "یاور" ? "selected" : ""}>یاور</option>
+                      </select>
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end pt-4 sm:pt-5">
+                      <button type="button" onclick="removeListItem('khademin_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="حذف">✕</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+              ${noteBox("note4", "یادداشت و توضیحات بیشتر")}
+            </div>
+          `;
+          break;
+        case 5:
+          html = `
+            <div class="space-y-4">
+              <div class="flex gap-3">
+                ${["بله", "خیر"].map(o => `<button type="button" onclick="updateField('had_meetings_with_khademin', '${o}'); renderStep();" class="px-6 py-2.5 rounded-xl border-2 font-bold ${formData.had_meetings_with_khademin === o ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200"}">${o}</button>`).join("")}
+              </div>
+              <input type="text" value="${escapeHtml(formData.meetings_frequency)}" oninput="updateField('meetings_frequency', this.value)" placeholder="تعداد یا تواتر جلسات (مثلاً ماهانه، ۳ جلسه در فصل)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              ${noteBox("note5")}
+            </div>
+          `;
+          break;
+        case 6:
+          html = `
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${["کاملاً آشنا", "تا حدی آشنا", "نیازمند توجیه"].map(o => `<button type="button" onclick="updateField('mission_familiarity', '${o}'); renderStep();" class="p-4 rounded-2xl border-2 font-bold ${formData.mission_familiarity === o ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200"}">${o}</button>`).join("")}
+              </div>
+              ${noteBox("note6")}
+            </div>
+          `;
+          break;
+        case 7:
+          html = `
+            <div class="space-y-4">
+              <input type="text" value="${escapeHtml(formData.flagship_program)}" oninput="updateField('flagship_program', this.value)" placeholder="عنوان برنامه شاخص انجام‌شده تاکنون..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              ${noteBox("note7")}
+            </div>
+          `;
+          break;
+        case 8:
+          const coordSuccessors = successorsList.filter(s => !formData.coordinator_id || Number(s.coordinator_id) === Number(formData.coordinator_id));
+          html = `
+            <div class="space-y-4">
+              <div class="flex gap-3">
+                ${["دارد", "ندارد"].map(o => `<button type="button" onclick="updateField('has_successor', '${o}'); renderStep();" class="h-10 px-6 rounded-xl border-2 font-bold text-sm ${formData.has_successor === o ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 bg-white text-slate-700"}">${o}</button>`).join("")}
+              </div>
+              ${formData.has_successor === "دارد" ? `
+                <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 space-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                    <div class="sm:col-span-5">
+                      <label class="block text-xs font-bold text-emerald-950 mb-1">نام و نام خانوادگی جانشین</label>
+                      <input type="text" value="${escapeHtml(formData.successor_name)}" oninput="updateField('successor_name', this.value)" placeholder="نام و نام خانوادگی جانشین" class="w-full rounded-xl border border-emerald-300 px-3.5 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-4">
+                      <label class="block text-xs font-bold text-emerald-950 mb-1">شماره تماس جانشین</label>
+                      <input type="text" dir="ltr" value="${escapeHtml(formData.successor_phone)}" oninput="updateField('successor_phone', this.value)" placeholder="09..." class="w-full rounded-xl border border-emerald-300 px-3.5 py-2 text-sm bg-white font-mono" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <button type="button" onclick="addSuccessorToList(formData.coordinator_id, formData.successor_name, formData.successor_phone)" class="w-full h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
+                        + افزودن به لیست جانشین رابطین
+                      </button>
+                    </div>
+                  </div>
+                  ${coordSuccessors.length ? `
+                    <div class="pt-3 border-t border-emerald-200/80 space-y-2">
+                      <div class="text-xs font-extrabold text-emerald-950">گروه جانشین رابطین ثبت‌شده (${coordSuccessors.length})</div>
+                      <div class="flex flex-wrap gap-2">
+                        ${coordSuccessors.map(s => `
+                          <div class="inline-flex items-center gap-2 bg-white border border-emerald-200 rounded-xl px-3 py-1.5 text-xs">
+                            <span class="font-bold text-slate-900">${escapeHtml(s.name)}</span>
+                            ${s.city ? `<span class="text-slate-500">(${escapeHtml(s.city)})</span>` : ""}
+                            ${s.phone ? `<span class="font-mono text-emerald-800" dir="ltr">${escapeHtml(s.phone)}</span>` : ""}
+                            <button type="button" onclick="removeSuccessorFromList('${escapeHtml(s.id)}')" class="text-rose-600 hover:text-rose-800 font-bold mr-1" title="حذف">✕</button>
+                          </div>
+                        `).join("")}
+                      </div>
+                    </div>
+                  ` : ""}
+                </div>
+              ` : ""}
+              ${noteBox("note8", "یادداشت و توضیحات بیشتر")}
+            </div>
+          `;
+          break;
+        case 9:
+          if (!Array.isArray(formData.reciters_list)) formData.reciters_list = [{ name: "", phone: "", specialty: "", rank: "" }];
+          html = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-800">مشخصات قاریان شاخص</span>
+                <button type="button" onclick="addListItem('reciters_list', { name: '', phone: '', specialty: '', rank: '' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
+                  + افزودن قاری
+                </button>
+              </div>
+              <div class="space-y-2.5">
+                ${formData.reciters_list.map((r, idx) => `
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 items-center">
+                    <div class="sm:col-span-3">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">نام قاری</label>
+                      <input type="text" value="${escapeHtml(r.name)}" oninput="updateListItem('reciters_list', ${idx}, 'name', this.value)" placeholder="نام و نام خانوادگی" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">شماره تماس</label>
+                      <input type="text" dir="ltr" value="${escapeHtml(r.phone)}" oninput="updateListItem('reciters_list', ${idx}, 'phone', this.value)" placeholder="09..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-mono" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">رشته / تخصص</label>
+                      <input type="text" value="${escapeHtml(r.specialty)}" oninput="updateListItem('reciters_list', ${idx}, 'specialty', this.value)" placeholder="تحقیق، ترتیل، حفظ..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">رتبه / سوابق</label>
+                      <input type="text" value="${escapeHtml(r.rank)}" oninput="updateListItem('reciters_list', ${idx}, 'rank', this.value)" placeholder="استانی/کشوری" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end pt-4 sm:pt-5">
+                      <button type="button" onclick="removeListItem('reciters_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="حذف">✕</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+              ${noteBox("note9", "یادداشت و توضیحات بیشتر")}
+            </div>
+          `;
+          break;
+        case 10:
+          if (!Array.isArray(formData.sessions_list)) formData.sessions_list = [{ title: "", host: "", location: "", schedule: "" }];
+          html = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-800">مشخصات جلسات شاخص</span>
+                <button type="button" onclick="addListItem('sessions_list', { title: '', host: '', location: '', schedule: '' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
+                  + افزودن جلسه
+                </button>
+              </div>
+              <div class="space-y-2.5">
+                ${formData.sessions_list.map((sItem, idx) => `
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 items-center">
+                    <div class="sm:col-span-3">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">نام جلسه</label>
+                      <input type="text" value="${escapeHtml(sItem.title)}" oninput="updateListItem('sessions_list', ${idx}, 'title', this.value)" placeholder="عنوان جلسه" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">استاد / مسئول</label>
+                      <input type="text" value="${escapeHtml(sItem.host)}" oninput="updateListItem('sessions_list', ${idx}, 'host', this.value)" placeholder="نام مسئول" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">مکان</label>
+                      <input type="text" value="${escapeHtml(sItem.location)}" oninput="updateListItem('sessions_list', ${idx}, 'location', this.value)" placeholder="آدرس / مسجد" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">زمان برگزاری</label>
+                      <input type="text" value="${escapeHtml(sItem.schedule)}" oninput="updateListItem('sessions_list', ${idx}, 'schedule', this.value)" placeholder="روز و ساعت" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end pt-4 sm:pt-5">
+                      <button type="button" onclick="removeListItem('sessions_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="حذف">✕</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+              ${noteBox("note10", "یادداشت و توضیحات بیشتر")}
+            </div>
+          `;
+          break;
+        case 11:
+          html = `
+            <div class="space-y-5">
+              <div>
+                <label class="block text-sm font-extrabold text-slate-800 mb-2">آیا جانشین در این جلسه حضور دارد؟</label>
+                <div class="flex gap-3">
+                  ${["بله", "خیر"].map(o => `<button type="button" onclick="updateField('successor_attended', '${o}'); renderStep();" class="px-6 py-2.5 rounded-xl border-2 font-bold ${formData.successor_attended === o ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200"}">${o}</button>`).join("")}
+                </div>
+              </div>
+              ${formData.successor_attended === "بله" ? `
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs font-extrabold text-amber-950">باکس ارزیابی جانشین (حضور هم‌زمان در جلسه)</div>
+                    <select onchange="const picked = successorsList.find(s=>s.id===this.value); if(picked){ updateField('selected_successor_id', picked.id); updateField('successor_eval_name', picked.name); updateField('successor_eval_phone', picked.phone); renderStep(); }" class="rounded-xl border border-amber-300 px-3 py-1.5 text-xs bg-white font-bold">
+                      <option value="">-- انتخاب از گروه جانشین رابطین --</option>
+                      ${successorsList.map(s => `<option value="${escapeHtml(s.id)}" ${formData.selected_successor_id === s.id ? "selected" : ""}>${escapeHtml(s.name)}${s.city ? " — " + escapeHtml(s.city) : ""}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" value="${escapeHtml(formData.successor_eval_name || formData.successor_name)}" oninput="updateField('successor_eval_name', this.value)" placeholder="نام جانشین" class="rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white" />
+                    <input type="text" dir="ltr" value="${escapeHtml(formData.successor_eval_phone || formData.successor_phone)}" oninput="updateField('successor_eval_phone', this.value)" placeholder="تلفن جانشین" class="rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white font-mono" />
+                    <select onchange="updateField('successor_eval_score', this.value)" class="rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">
+                      ${["عالی", "خوب", "متوسط", "نیازمند توانمندسازی"].map(sc => `<option value="${sc}" ${formData.successor_eval_score === sc ? "selected" : ""}>${sc}</option>`).join("")}
+                    </select>
+                  </div>
+                  <textarea rows="2" oninput="updateField('successor_eval_notes', this.value)" placeholder="ارزیابی عملکرد، انگیزه و آمادگی جانشین..." class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">${escapeHtml(formData.successor_eval_notes)}</textarea>
+                </div>
+              ` : ""}
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-emerald-950">تشخیص و تعیین نهایی وضعیت رابط (فعال / نیمه‌فعال / غیرفعال)</div>
+                    <div class="text-[11px] text-slate-600 mt-0.5">پیشنهاد خودکار سیستم بر اساس شاخص‌ها: <strong class="text-emerald-900">${escapeHtml(computeSuggestedStatus(formData))}</strong> — امکان تغییر توسط ارزیاب‌ها وجود دارد.</div>
+                  </div>
+                  <button type="button" onclick="applySuggestedStatus()" class="h-8 px-3 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-xs font-bold hover:bg-emerald-100 transition">
+                    اعمال پیشنهاد سیستم
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  ${["فعال", "نیمه‌فعال", "غیرفعال"].map(st => {
+                    const active = formData.activity_status === st;
+                    const cls = st === "فعال"
+                      ? (active ? "border-emerald-600 bg-emerald-600 text-white" : "border-emerald-200 bg-white text-emerald-900")
+                      : st === "نیمه‌فعال"
+                        ? (active ? "border-amber-600 bg-amber-500 text-white" : "border-amber-200 bg-white text-amber-900")
+                        : (active ? "border-rose-600 bg-rose-600 text-white" : "border-rose-200 bg-white text-rose-900");
+                    return `<button type="button" onclick="updateField('activity_status', '${st}'); updateField('status_manual_override', true); renderStep();" class="py-2.5 px-4 rounded-xl border-2 font-extrabold text-xs transition ${cls}">${st}</button>`;
+                  }).join("")}
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">تصمیمات و اقدامات متناسب با وضعیت (توجیه بیشتر، پیگیری یا تغییر رابط)</label>
+                  <input type="text" value="${escapeHtml(formData.status_decision || "")}" oninput="updateField('status_decision', this.value)" placeholder="مثلاً: برنامه‌ریزی ۲ جلسه توجیهی، بررسی جایگزینی، تقویت شبکه خادمیاران..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-800 mb-1.5">تعهدات و پیگیری‌های جلسه بعد</label>
+                  <textarea rows="3" oninput="updateField('next_commitments', this.value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.next_commitments)}</textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-800 mb-1.5">جمع‌بندی نهایی جلسه</label>
+                  <textarea rows="3" oninput="updateField('final_summary', this.value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(formData.final_summary)}</textarea>
+                </div>
+              </div>
+              ${noteBox("note11", "یادداشت پایانی ارزیاب")}
+            </div>
+          `;
+          break;
+      }
+
+      container.innerHTML = html;
+      container.classList.remove("step-fade");
+      void container.offsetWidth;
+      container.classList.add("step-fade");
+    }
+
+    function goToStep(n) {
+      currentStep = n;
+      saveDraft(false);
+      renderStep();
+    }
+
+    function nextStep() {
+      if (currentStep < STEPS_META.length) {
+        currentStep++;
+        saveDraft(false);
+        renderStep();
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 1) {
+        currentStep--;
+        saveDraft(false);
+        renderStep();
+      }
+    }
+
+    function saveSessionRecord() {
+      if (!formData.coordinator_id) {
+        showToast("لطفاً در مرحله ۱ رابط را انتخاب کنید.", "warning");
+        currentStep = 1;
+        renderStep();
+        return;
+      }
+      const j = getNowJalaliInfo();
+      if (!formData.end_time) formData.end_time = j.timeStr;
+      formData.duration_minutes = calculateDurationMinutes(formData.start_time, formData.end_time, formData.opened_at_ms);
+      formData.created_at_jalali = `${j.dateStr} - ${j.timeStr}`;
+      formData.created_at_iso = j.iso;
+
+      const idx = sessions.findIndex(s => s.session_id === formData.session_id);
+      if (!formData.status_manual_override) formData.activity_status = computeSuggestedStatus(formData);
+      const copy = JSON.parse(JSON.stringify(formData));
+      if (idx >= 0) sessions[idx] = copy;
+      else sessions.push(copy);
+
+      saveSessionsStorage();
+      pushSessionToSheet(copy);
+      showToast(`جلسه ${copy.session_id} با مدت ${copy.duration_minutes} دقیقه ثبت نهایی شد.`, "success");
+      switchTab("admin");
+    }
+
+    // ================== پنل ادمین و فیلترها ==================
+    function populateAdminFilters() {
+      const cSel = document.getElementById("filter-coordinator");
+      cSel.innerHTML = `<option value="all">همه شهرستان‌ها (۱۴ رابط)</option>` +
+        COORDINATORS.map(c => `<option value="${c.id}">${c.id}. ${c.name} — ${c.city}</option>`).join("");
+
+      const sSel = document.getElementById("filter-session-num");
+      const nums = Array.from(new Set(sessions.map(s => Number(s.session_number || 1)))).sort((a, b) => a - b);
+      const prevVal = sSel.value;
+      sSel.innerHTML = `<option value="all">همه شماره‌های جلسه</option>` +
+        nums.map(n => `<option value="${n}">جلسه ${n}</option>`).join("");
+      if (nums.includes(Number(prevVal))) sSel.value = prevVal;
+    }
+
+    function getFilteredSessions() {
+      const cid = document.getElementById("filter-coordinator").value;
+      const sNum = document.getElementById("filter-session-num").value;
+      const mode = document.getElementById("filter-mode").value;
+      const ev = document.getElementById("filter-evaluator").value;
+      const fromD = (document.getElementById("filter-date-from").value || "").trim();
+      const toD = (document.getElementById("filter-date-to").value || "").trim();
+      const latestOnly = document.getElementById("filter-latest-only").checked;
+
+      let list = [...sessions].sort((a, b) => (b.created_at_iso || "").localeCompare(a.created_at_iso || ""));
+
+      if (cid !== "all") list = list.filter(s => Number(s.coordinator_id) === Number(cid));
+      if (sNum !== "all") list = list.filter(s => Number(s.session_number || 1) === Number(sNum));
+      if (mode !== "all") list = list.filter(s => (s.session_mode || "وبیناری") === mode);
+      if (ev !== "all") {
+        list = list.filter(s => {
+          const arr = s.evaluators || [];
+          if (ev === "هر دو ارزیاب") return arr.length >= 2;
+          return arr.includes(ev);
+        });
+      }
+      if (fromD) list = list.filter(s => (s.jalali_date || "") >= fromD);
+      if (toD) list = list.filter(s => (s.jalali_date || "") <= toD);
+
+      if (latestOnly) {
+        const seen = new Set();
+        list = list.filter(s => {
+          if (seen.has(s.coordinator_id)) return false;
+          seen.add(s.coordinator_id);
+          return true;
+        });
+      }
+      return list;
+    }
+
+    function computeSuggestedStatus(d) {
+      let score = 0;
+      const areasCount = Array.isArray(d.activity_areas) ? d.activity_areas.length : 0;
+      const khCount = Number(d.khademin_count || 0) || (Array.isArray(d.khademin_list) ? d.khademin_list.filter(x => (x.name || "").trim()).length : 0);
+      if (areasCount >= 3) score += 2; else if (areasCount >= 1) score += 1;
+      if (khCount >= 5) score += 2; else if (khCount >= 1) score += 1;
+      if (d.had_meetings_with_khademin === "بله") score += 1;
+      if (d.mission_familiarity === "کاملاً آشنا") score += 2; else if (d.mission_familiarity === "تا حدی آشنا") score += 1;
+      if ((d.flagship_program || "").trim()) score += 1;
+      if (d.has_successor === "دارد") score += 1;
+      if (score >= 6) return "فعال";
+      if (score >= 3) return "نیمه‌فعال";
+      return "غیرفعال";
+    }
+
+    function applySuggestedStatus() {
+      const s = computeSuggestedStatus(formData);
+      formData.activity_status = s;
+      formData.status_manual_override = false;
+      saveDraft(false);
+      renderStep();
+      showToast(`وضعیت پیشنهادی سیستم (${s}) اعمال شد.`, "success");
+    }
+
+    function clearHistoryConfirm() {
+      if (!sessions.length) {
+        showToast("تاریخچه‌ای برای پاکسازی وجود ندارد.", "info");
+        return;
+      }
+      if (!confirm("آیا از حذف کامل تاریخچه جلسات ثبت‌شده اطمینان دارید؟ این عمل قابل بازگشت نیست.")) return;
+      sessions = [];
+      saveSessionsStorage();
+      pushClearHistoryToSheet();
+      renderAdminView();
+      showToast("تاریخچه جلسات با موفقیت پاکسازی شد.", "warning");
+    }
+
+    function renderStatusBoxes() {
+      const latestByCoord = new Map();
+      [...sessions]
+        .sort((a, b) => (a.created_at_iso || "").localeCompare(b.created_at_iso || ""))
+        .forEach(s => latestByCoord.set(Number(s.coordinator_id), s));
+
+      const activeItems = [];
+      const semiItems = [];
+      const inactiveItems = [];
+
+      latestByCoord.forEach((s, cid) => {
+        const c = COORDINATORS.find(x => x.id === cid) || { name: "-", city: "-" };
+        const st = s.activity_status || computeSuggestedStatus(s);
+        const card = `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-slate-900">${escapeHtml(c.name)} <span class="text-slate-500 font-normal">(${escapeHtml(c.city)})</span></div>
+              <div class="text-[11px] text-slate-600">${escapeHtml(s.status_decision || s.final_summary || "بدون یادداشت تصمیم")}</div>
+            </div>
+            <button onclick="openCoordinatorTimeline(${cid})" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold hover:bg-slate-100 shrink-0">سوابق</button>
+          </div>
+        `;
+        if (st === "فعال") activeItems.push(card);
+        else if (st === "نیمه‌فعال") semiItems.push(card);
+        else inactiveItems.push(card);
+      });
+
+      document.getElementById("count-status-active").textContent = activeItems.length;
+      document.getElementById("count-status-semi").textContent = semiItems.length;
+      document.getElementById("count-status-inactive").textContent = inactiveItems.length;
+
+      document.getElementById("box-status-active").innerHTML = activeItems.join("") || `<div class="text-slate-400 py-3 text-center">موردی ثبت نشده</div>`;
+      document.getElementById("box-status-semi").innerHTML = semiItems.join("") || `<div class="text-slate-400 py-3 text-center">موردی ثبت نشده</div>`;
+      document.getElementById("box-status-inactive").innerHTML = inactiveItems.join("") || `<div class="text-slate-400 py-3 text-center">موردی ثبت نشده</div>`;
+    }
+
+    function renderAdminView() {
+      populateAdminFilters();
+      renderStatusBoxes();
+      const coveredSet = new Set(sessions.map(s => Number(s.coordinator_id)));
+      const optimalCount = sessions.filter(s => Number(s.duration_minutes) >= 45 && Number(s.duration_minutes) <= 60).length;
+      const inPersonCount = sessions.filter(s => (s.session_mode || "وبیناری") === "حضوری").length;
+      const webinarCount = sessions.filter(s => (s.session_mode || "وبیناری") === "وبیناری").length;
+
+      document.getElementById("kpi-total-sessions").textContent = sessions.length;
+      document.getElementById("kpi-covered-cities").textContent = `${coveredSet.size} / 14`;
+      document.getElementById("kpi-coverage-pct").textContent = `${Math.round((coveredSet.size / 14) * 100)}% پوشش`;
+      document.getElementById("kpi-mode-split").textContent = `${inPersonCount} حضوری / ${webinarCount} وبیناری`;
+      document.getElementById("kpi-optimal-duration").textContent = optimalCount;
+
+      const rows = getFilteredSessions();
+      const tbody = document.getElementById("admin-sessions-tbody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-500">هیچ جلسه‌ای با فیلترهای انتخاب‌شده یافت نشد.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(s => {
+        const c = COORDINATORS.find(x => x.id === Number(s.coordinator_id)) || { name: "-", city: "-" };
+        const dur = Number(s.duration_minutes || 0);
+        const durCls = dur >= 45 && dur <= 60 ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700";
+        const mode = s.session_mode || "وبیناری";
+        const modeCls = mode === "حضوری" ? "bg-amber-100 text-amber-900" : "bg-teal-100 text-teal-900";
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3 font-mono text-xs text-slate-600" dir="ltr">${escapeHtml(s.session_id)}</td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-900">${escapeHtml(c.name)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(c.city)}</div>
+            </td>
+            <td class="py-3 px-3 text-xs space-y-1">
+              <div class="font-extrabold text-emerald-900">جلسه ${escapeHtml(s.session_number || 1)}</div>
+              <span class="inline-block px-1.5 py-0.5 rounded font-bold text-[10px] ${modeCls}">${escapeHtml(mode)}</span>
+            </td>
+            <td class="py-3 px-3 text-xs font-mono" dir="ltr">${escapeHtml(s.jalali_date)} • ${escapeHtml(s.start_time || "-")} تا ${escapeHtml(s.end_time || "-")}</td>
+            <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-md text-xs font-bold ${durCls}">${dur} د</span></td>
+            <td class="py-3 px-3 text-xs">${escapeHtml((s.evaluators || []).join(" و "))}</td>
+            <td class="py-3 px-3 text-xs">
+              <span class="font-bold text-slate-800">${escapeHtml(s.activity_status)}</span>
+              <span class="text-slate-500 block">${s.khademin_count || 0} خادمیار</span>
+            </td>
+            <td class="py-3 px-3 text-xs">${s.successor_attended === "بله" ? `<span class="text-amber-800 font-bold">حاضر (${escapeHtml(s.successor_eval_score)})</span>` : escapeHtml(s.has_successor)}</td>
+            <td class="py-3 px-3 no-print">
+              <div class="flex items-center justify-center gap-1">
+                <button onclick="openSessionModal('${escapeHtml(s.session_id)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold">جزئیات</button>
+                <button onclick="openCoordinatorTimeline(${Number(s.coordinator_id)})" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold">تایم‌لاین و مقایسه</button>
+                <button onclick="loadSessionForEdit('${escapeHtml(s.session_id)}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold">ویرایش</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openSessionModal(sessionId) {
+      const s = sessions.find(x => x.session_id === sessionId);
+      if (!s) return;
+      const c = COORDINATORS.find(x => x.id === Number(s.coordinator_id)) || { name: "-", city: "-" };
+      document.getElementById("modal-title").textContent = `${c.name} (${c.city}) — جلسه ${s.session_number || 1}`;
+      document.getElementById("modal-subtitle").textContent = `${s.session_id} | ${s.session_mode || "وبیناری"} | ${s.weekday || ""} ${s.jalali_date} | ${s.start_time || "-"} تا ${s.end_time || "-"} | ${s.duration_minutes || 0} دقیقه`;
+      document.getElementById("modal-actions").innerHTML = `<button onclick="closeModal(); loadSessionForEdit('${escapeHtml(s.session_id)}')" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">ویرایش این جلسه</button>`;
+
+      const blocks = [
+        ["نحوه برگزاری، ارزیاب‌ها و ارجاع", `${s.session_mode || "وبیناری"} | ${(s.evaluators || []).join(" و ")} | جلسه قبل: ${s.prev_session_id || "ندارد"}`, s.note1],
+        ["وضعیت فعالیت", s.activity_status, s.note2],
+        ["حوزه‌های فعالیت", (s.activity_areas || []).join("، ") || "—", s.note3],
+        ["شبکه خادمیاران", `${s.khademin_count || 0} نفر`, s.note4],
+        ["جلسات با خادمیاران", `${s.had_meetings_with_khademin} (${s.meetings_frequency || "—"})`, s.note5],
+        ["آشنایی با مأموریت", s.mission_familiarity, s.note6],
+        ["برنامه شاخص", s.flagship_program || "—", s.note7],
+        ["جانشین", `${s.has_successor} ${s.successor_name ? `— ${s.successor_name} (${s.successor_phone})` : ""}`, s.note8],
+        ["قاری شاخص", s.prominent_reciter || "—", s.note9],
+        ["جلسات شاخص", s.prominent_sessions || "—", s.note10],
+        ["حضور و ارزیابی جانشین", s.successor_attended === "بله" ? `حاضر — ${s.successor_eval_name} (${s.successor_eval_score}): ${s.successor_eval_notes}` : "خیر", s.note11],
+        ["تعهدات و جمع‌بندی", `تعهدات: ${s.next_commitments || "—"} | جمع‌بندی: ${s.final_summary || "—"}`, ""]
+      ];
+
+      document.getElementById("modal-body").innerHTML = blocks.map(([t, v, n]) => `
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+          <div class="text-xs font-extrabold text-emerald-900">${t}</div>
+          <div class="text-slate-900 mt-0.5">${escapeHtml(v)}</div>
+          ${n ? `<div class="text-xs text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200"><strong>یادداشت:</strong> ${escapeHtml(n)}</div>` : ""}
+        </div>
+      `).join("");
+
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+    }
+
+    function openCoordinatorTimeline(coordId) {
+      const c = COORDINATORS.find(x => x.id === Number(coordId));
+      const list = getCoordinatorSessions(coordId);
+      document.getElementById("modal-title").textContent = `تایم‌لاین و مقایسه جلسات: ${c ? c.name : ""} (${c ? c.city : ""})`;
+      document.getElementById("modal-subtitle").textContent = `${list.length} جلسه ثبت‌شده`;
+      document.getElementById("modal-actions").innerHTML = `<button onclick="closeModal(); switchTab('form'); formData = createEmptySession(${coordId}, ${list.length ? `sessions.find(x=>x.session_id==='${list[list.length-1].session_id}')` : "null"}); renderStep();" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">شروع جلسه مجدد</button>`;
+
+      let compareTableHtml = "";
+      if (list.length >= 2) {
+        const first = list[0];
+        const prev = list[list.length - 2];
+        const last = list[list.length - 1];
+        const kDelta = formatDeltaBadge(prev.khademin_count || 0, last.khademin_count || 0, " نفر");
+        compareTableHtml = `
+          <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2.5 mb-4">
+            <div class="text-xs font-extrabold text-amber-950">جدول مقایسه آخرین جلسه با ارزیابی قبلی</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right bg-white rounded-xl overflow-hidden border border-amber-200">
+                <thead class="bg-amber-100 text-amber-950">
+                  <tr>
+                    <th class="p-2.5 font-extrabold">شاخص ارزیابی</th>
+                    <th class="p-2.5 font-extrabold">جلسه قبلی (${escapeHtml(prev.jalali_date)})</th>
+                    <th class="p-2.5 font-extrabold">آخرین جلسه (${escapeHtml(last.jalali_date)})</th>
+                    <th class="p-2.5 font-extrabold">تغییر / روند</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-amber-100">
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-700">نحوه برگزاری</td>
+                    <td class="p-2.5">${escapeHtml(prev.session_mode || "وبیناری")}</td>
+                    <td class="p-2.5">${escapeHtml(last.session_mode || "وبیناری")}</td>
+                    <td class="p-2.5 text-slate-500">${(prev.session_mode || "وبیناری") === (last.session_mode || "وبیناری") ? "ثابت" : "تغییر یافته"}</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-700">وضعیت فعالیت</td>
+                    <td class="p-2.5">${escapeHtml(prev.activity_status)}</td>
+                    <td class="p-2.5 font-bold">${escapeHtml(last.activity_status)}</td>
+                    <td class="p-2.5">${prev.activity_status === last.activity_status ? "ثابت" : `<span class="text-emerald-700 font-bold">تغییر یافت</span>`}</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-700">تعداد خادمیاران</td>
+                    <td class="p-2.5">${prev.khademin_count || 0} نفر</td>
+                    <td class="p-2.5 font-bold">${last.khademin_count || 0} نفر</td>
+                    <td class="p-2.5">${kDelta}</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-700">آشنایی با مأموریت</td>
+                    <td class="p-2.5">${escapeHtml(prev.mission_familiarity)}</td>
+                    <td class="p-2.5 font-bold">${escapeHtml(last.mission_familiarity)}</td>
+                    <td class="p-2.5">${prev.mission_familiarity === last.mission_familiarity ? "ثابت" : `<span class="text-emerald-700 font-bold">تغییر یافت</span>`}</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-700">جانشین</td>
+                    <td class="p-2.5">${escapeHtml(prev.has_successor)}</td>
+                    <td class="p-2.5 font-bold">${escapeHtml(last.has_successor)}</td>
+                    <td class="p-2.5">${prev.has_successor === last.has_successor ? "ثابت" : `<span class="text-emerald-700 font-bold">تغییر یافت</span>`}</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-700">مدت جلسه</td>
+                    <td class="p-2.5">${prev.duration_minutes || 0} دقیقه</td>
+                    <td class="p-2.5 font-bold">${last.duration_minutes || 0} دقیقه</td>
+                    <td class="p-2.5">${formatDeltaBadge(prev.duration_minutes || 0, last.duration_minutes || 0, " د")}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="text-[11px] text-amber-900">تعداد کل ارزیابی‌های ثبت‌شده: <strong>${list.length}</strong> (از ${escapeHtml(first.jalali_date)} تا ${escapeHtml(last.jalali_date)})</div>
+          </div>
+        `;
+      }
+
+      document.getElementById("modal-body").innerHTML = compareTableHtml + (list.length ? list.map((s, i) => `
+        <div class="border-r-4 border-emerald-600 bg-slate-50 rounded-xl p-3.5 space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-emerald-950">جلسه ${escapeHtml(s.session_number || (i + 1))} (${escapeHtml(s.session_mode || "وبیناری")})</span>
+            <span class="text-xs font-mono text-slate-600" dir="ltr">${escapeHtml(s.jalali_date)} • ${escapeHtml(s.session_id)}</span>
+          </div>
+          <div class="text-xs text-slate-700">وضعیت: <strong>${escapeHtml(s.activity_status)}</strong> | خادمیاران: <strong>${s.khademin_count || 0}</strong> | مدت: <strong>${s.duration_minutes || 0} دقیقه</strong></div>
+          <div class="text-xs text-slate-600">جمع‌بندی: ${escapeHtml(s.final_summary || "—")}</div>
+        </div>
+      `).join("") : `<div class="text-center text-slate-500 py-8">هنوز جلسه‌ای برای این رابط ثبت نشده است.</div>`);
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+    }
+
+    function loadSessionForEdit(sessionId) {
+      const s = sessions.find(x => x.session_id === sessionId);
+      if (!s) return;
+      formData = JSON.parse(JSON.stringify(s));
+      if (!formData.session_mode) formData.session_mode = "وبیناری";
+      currentStep = 1;
+      saveDraft(false);
+      switchTab("form");
+      renderStep();
+      showToast(`جلسه ${sessionId} برای ویرایش بارگذاری شد.`, "info");
+    }
+
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.add("hidden");
+    }
+
+    // ================== خروجی CSV سه‌شیته و JSON ==================
+    function downloadCSV(filename, headers, rows) {
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = "\uFEFF" + headers.map(esc).join(",") + "\n" + rows.map(r => r.map(esc).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSheetCSV(type) {
+      const jDate = getNowJalaliInfo().dateStr.replace(/\//g, "-");
+      if (type === "sessions") {
+        const headers = [
+          "session_id", "coordinator_id", "coordinator_name", "city", "prev_session_id", "session_number", "session_mode",
+          "evaluators", "jalali_date", "weekday", "start_time", "end_time", "duration_minutes", "created_at_jalali",
+          "activity_status", "activity_areas", "khademin_count", "had_meetings_with_khademin", "meetings_frequency",
+          "mission_familiarity", "flagship_program", "has_successor", "successor_name", "successor_phone",
+          "prominent_reciter", "prominent_sessions", "successor_attended", "successor_eval_score", "successor_eval_notes",
+          "next_commitments", "final_summary"
+        ];
+        const rows = sessions.map(s => {
+          const c = COORDINATORS.find(x => x.id === Number(s.coordinator_id)) || {};
+          return [
+            s.session_id, s.coordinator_id, c.name || "", c.city || "", s.prev_session_id, s.session_number || 1, s.session_mode || "وبیناری",
+            (s.evaluators || []).join(" | "), s.jalali_date, s.weekday, s.start_time, s.end_time, s.duration_minutes, s.created_at_jalali,
+            s.activity_status, (s.activity_areas || []).join(" | "), s.khademin_count, s.had_meetings_with_khademin, s.meetings_frequency,
+            s.mission_familiarity, s.flagship_program, s.has_successor, s.successor_name, s.successor_phone,
+            s.prominent_reciter, s.prominent_sessions, s.successor_attended, s.successor_eval_score, s.successor_eval_notes,
+            s.next_commitments, s.final_summary
+          ];
+        });
+        downloadCSV(`جلسات_ارزیابی_${jDate}.csv`, headers, rows);
+        showToast("CSV شیت جلسات_ارزیابی دانلود شد.", "success");
+      } else if (type === "latest") {
+        const headers = ["coordinator_id", "name", "city", "sessions_count", "latest_session_id", "latest_jalali_date", "latest_session_number", "latest_session_mode", "activity_status", "khademin_count", "mission_familiarity", "has_successor", "final_summary"];
+        const rows = COORDINATORS.map(c => {
+          const list = getCoordinatorSessions(c.id);
+          const last = list[list.length - 1];
+          if (!last) return [c.id, c.name, c.city, 0, "", "", "", "", "ثبت‌نشده", "", "", c.successorName ? "دارد" : "ندارد", ""];
+          return [c.id, c.name, c.city, list.length, last.session_id, last.jalali_date, last.session_number || list.length, last.session_mode || "وبیناری", last.activity_status, last.khademin_count, last.mission_familiarity, last.has_successor, last.final_summary];
+        });
+        downloadCSV(`خلاصه_آخرین_وضعیت_${jDate}.csv`, headers, rows);
+        showToast("CSV شیت خلاصه_آخرین_وضعیت دانلود شد.", "success");
+      } else {
+        const headers = ["id", "name", "city", "phone", "default_successor_name", "default_successor_phone"];
+        const rows = COORDINATORS.map(c => [c.id, c.name, c.city, c.phone, c.successorName, c.successorPhone]);
+        downloadCSV(`رابطین_${jDate}.csv`, headers, rows);
+        showToast("CSV شیت رابطین دانلود شد.", "success");
+      }
+    }
+
+    function exportJSONBackup() {
+      const blob = new Blob([JSON.stringify({ sessions, exported_at_jalali: getNowJalaliInfo().dateStr }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup_quran_sessions_${getNowJalaliInfo().dateStr.replace(/\//g, "-")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("پشتیبان JSON دانلود شد.", "success");
+    }
+
+    function importJSONBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const imported = Array.isArray(parsed) ? parsed : (parsed.sessions || []);
+          const map = new Map(sessions.map(s => [s.session_id, s]));
+          imported.forEach(s => { if (s && s.session_id) map.set(s.session_id, s); });
+          sessions = Array.from(map.values());
+          saveSessionsStorage();
+          renderAdminView();
+          showToast("پشتیبان JSON با موفقیت بازیابی شد.", "success");
+        } catch {
+          showToast("فایل JSON نامعتبر است.", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ================== سوئیچ تب و راه‌اندازی ==================
+    function switchTab(tab) {
+      const isForm = tab === "form";
+      document.getElementById("view-form").classList.toggle("hidden", !isForm);
+      document.getElementById("view-admin").classList.toggle("hidden", isForm);
+      document.getElementById("tab-form-btn").className = isForm
+        ? "flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-emerald-950 shadow-sm"
+        : "flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-emerald-100 hover:bg-white/10";
+      document.getElementById("tab-admin-btn").className = !isForm
+        ? "flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-emerald-950 shadow-sm flex items-center justify-center gap-2"
+        : "flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-emerald-100 hover:bg-white/10 flex items-center justify-center gap-2";
+      if (!isForm) renderAdminView();
+    }
+
+    function safeStorageGet(key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeStorageSet(key, val) {
+      try { window.localStorage.setItem(key, val); } catch (e) {}
+    }
+    function safeStorageRemove(key) {
+      try { window.localStorage.removeItem(key); } catch (e) {}
+    }
+
+    window.goToStep = goToStep;
+    window.nextStep = nextStep;
+    window.prevStep = prevStep;
+    window.saveSessionRecord = saveSessionRecord;
+    window.switchTab = switchTab;
+    window.addSuccessorToList = addSuccessorToList;
+    window.removeSuccessorFromList = removeSuccessorFromList;
+    window.addListItem = addListItem;
+    window.removeListItem = removeListItem;
+    window.updateListItem = updateListItem;
+    window.applySuggestedStatus = applySuggestedStatus;
+    window.clearHistoryConfirm = clearHistoryConfirm;
+    window.syncFromSheet = syncFromSheet;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadDraft();
+      updateLiveClock();
+      setInterval(updateLiveClock, 30000);
+      populateAdminFilters();
+      saveSessionsStorage();
+      renderStep();
+      syncFromSheet(false);
+    });
+  </script>
+</body>
+</html>
