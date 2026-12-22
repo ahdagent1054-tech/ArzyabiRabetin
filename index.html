@@ -109,17 +109,17 @@
         </div>
       </div>
 
-      <!-- نوار پیشرفت ۱۱ مرحله -->
+      <!-- نوار پیشرفت ۱۰ مرحله -->
       <div class="bg-white rounded-2xl shadow-sm border border-emerald-900/10 p-4">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2">
             <span id="step-badge" class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center">1</span>
             <h2 id="step-title" class="text-sm sm:text-base font-extrabold text-slate-900">اطلاعات جلسه، نحوه برگزاری، ارزیاب و زمان‌بندی شمسی</h2>
           </div>
-          <span id="step-counter" class="text-xs font-bold text-emerald-800">مرحله ۱ از ۱۱</span>
+          <span id="step-counter" class="text-xs font-bold text-emerald-800">مرحله ۱ از ۱۰</span>
         </div>
         <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-          <div id="progress-bar" class="bg-gradient-to-l from-emerald-600 to-teal-500 h-2.5 rounded-full transition-all duration-300" style="width:9.09%"></div>
+          <div id="progress-bar" class="bg-gradient-to-l from-emerald-600 to-teal-500 h-2.5 rounded-full transition-all duration-300" style="width:10%"></div>
         </div>
         <div id="step-pills" class="flex items-center gap-1.5 overflow-x-auto pt-3 pb-1 no-print"></div>
       </div>
@@ -366,16 +366,15 @@
     ];
     const STEPS_META = [
       { num: 1, title: "اطلاعات جلسه، نحوه برگزاری، ارزیاب و زمان‌بندی شمسی" },
-      { num: 2, title: "آخرین وضعیت فعالیت قرآنی رابط" },
-      { num: 3, title: "اقدامات انجام‌شده و حوزه‌های فعالیت" },
-      { num: 4, title: "تعداد شبکه خادمیاران قرآنی فعال شهرستان" },
-      { num: 5, title: "برگزاری جلسات با خادمیاران" },
-      { num: 6, title: "میزان آشنایی با مأموریت مرکز امور قرآنی" },
-      { num: 7, title: "برنامه شاخص انجام‌شده تاکنون" },
-      { num: 8, title: "وضعیت جانشین و مشخصات او" },
-      { num: 9, title: "قاری شاخص شهر و شهرستان" },
-      { num: 10, title: "جلسات شاخص شهر و شهرستان" },
-      { num: 11, title: "حضور جانشین، ارزیابی مستقل و جمع‌بندی نهایی" }
+      { num: 2, title: "اقدامات انجام‌شده و حوزه‌های فعالیت" },
+      { num: 3, title: "تعداد شبکه خادمیاران قرآنی فعال شهرستان" },
+      { num: 4, title: "برگزاری جلسات با خادمیاران" },
+      { num: 5, title: "میزان آشنایی با مأموریت مرکز امور قرآنی" },
+      { num: 6, title: "برنامه‌های شاخص انجام‌شده تاکنون" },
+      { num: 7, title: "وضعیت جانشین و مشخصات او" },
+      { num: 8, title: "قاری شاخص شهر و شهرستان" },
+      { num: 9, title: "جلسات شاخص شهر و شهرستان" },
+      { num: 10, title: "زمان‌گذاری، تعامل در گروه رابطین، ارزیابی جانشین و جمع‌بندی نهایی" }
     ];
 
     const STORAGE_SESSIONS = "golestan_quran_sessions_v2";
@@ -538,6 +537,12 @@
       formData[fieldKey][index][subKey] = val;
       if (fieldKey === "khademin_list") {
         formData.khademin_count = formData.khademin_list.filter(x => (x.name || "").trim()).length;
+      }
+      if (fieldKey === "flagship_programs_list") {
+        formData.flagship_program = formData.flagship_programs_list
+          .filter(x => (x.title || "").trim())
+          .map(x => `${x.title}${x.has_document === "بله" ? " [مستند]" : " [بدون مدرک]"}`)
+          .join(" | ");
       }
       saveDraft(false);
     }
@@ -714,6 +719,13 @@
         sessions_list: prevSession && Array.isArray(prevSession.sessions_list) ? JSON.parse(JSON.stringify(prevSession.sessions_list)) : [{ title: "", host: "", location: "", schedule: "" }],
         session_participants_group: ["رابطین"],
         selected_successor_id: "",
+        flagship_programs_list: prevSession && Array.isArray(prevSession.flagship_programs_list)
+          ? JSON.parse(JSON.stringify(prevSession.flagship_programs_list))
+          : [{ title: prevSession ? (prevSession.flagship_program || "") : "", date: "", description: "", has_document: "خیر" }],
+        daily_time_spent: prevSession ? (prevSession.daily_time_spent || "") : "",
+        daily_time_available: prevSession ? (prevSession.daily_time_available || "") : "",
+        group_familiarity: prevSession ? (prevSession.group_familiarity || "بله") : "بله",
+        group_interaction: prevSession ? (prevSession.group_interaction || "متوسط") : "متوسط",
         next_commitments: "",
         final_summary: "",
         note11: ""
@@ -1015,19 +1027,6 @@
           `;
           break;
         case 2:
-          const suggestedNow = computeSuggestedStatus(formData);
-          html = `
-            <div class="space-y-4">
-              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 space-y-1.5">
-                <div class="font-extrabold text-emerald-950">تشخیص وضعیت (فعال / نیمه‌فعال / غیرفعال) به مرحله ۱۱ منتقل شد</div>
-                <p class="text-xs text-slate-600">این شاخص در ارزیابی اولیه پرسیده نمی‌شود؛ در مرحله آخر، سیستم بر اساس داده‌های ثبت‌شده پیشنهاد می‌دهد و ارزیاب‌ها وضعیت نهایی را تأیید یا تغییر می‌دهند.</p>
-                <div class="text-xs font-bold text-teal-800 pt-1">پیشنهاد اولیه فعلی سیستم: ${escapeHtml(suggestedNow)}</div>
-              </div>
-              ${noteBox("note2", "توضیحات وضعیت فعالیت")}
-            </div>
-          `;
-          break;
-        case 3:
           html = `
             <div class="space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1040,7 +1039,7 @@
             </div>
           `;
           break;
-        case 4:
+        case 3:
           if (!Array.isArray(formData.khademin_list)) formData.khademin_list = [{ name: "", phone: "", role: "خادمیار" }];
           html = `
             <div class="space-y-4">
@@ -1081,7 +1080,7 @@
             </div>
           `;
           break;
-        case 5:
+        case 4:
           html = `
             <div class="space-y-4">
               <div class="flex gap-3">
@@ -1092,7 +1091,7 @@
             </div>
           `;
           break;
-        case 6:
+        case 5:
           html = `
             <div class="space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1102,15 +1101,50 @@
             </div>
           `;
           break;
-        case 7:
+        case 6:
+          if (!Array.isArray(formData.flagship_programs_list) || formData.flagship_programs_list.length === 0) {
+            formData.flagship_programs_list = [{ title: formData.flagship_program || "", date: "", description: "", has_document: "خیر" }];
+          }
           html = `
             <div class="space-y-4">
-              <input type="text" value="${escapeHtml(formData.flagship_program)}" oninput="updateField('flagship_program', this.value)" placeholder="عنوان برنامه شاخص انجام‌شده تاکنون..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-              ${noteBox("note7")}
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-800">لیست برنامه‌های شاخص انجام‌شده تاکنون</span>
+                <button type="button" onclick="addListItem('flagship_programs_list', { title: '', date: '', description: '', has_document: 'خیر' })" class="h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition whitespace-nowrap">
+                  + افزودن برنامه شاخص
+                </button>
+              </div>
+              <div class="space-y-3">
+                ${formData.flagship_programs_list.map((prog, idx) => `
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 items-start">
+                    <div class="sm:col-span-4">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">عنوان برنامه شاخص</label>
+                      <input type="text" value="${escapeHtml(prog.title || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'title', this.value)" placeholder="مثلاً: محفل انس با قرآن" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">زمان / تاریخ برگزاری</label>
+                      <input type="text" value="${escapeHtml(prog.date || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'date', this.value)" placeholder="مثلاً: آبان ۱۴۰۵" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+                    </div>
+                    <div class="sm:col-span-4">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">آیا مدرک مستند دارد؟</label>
+                      <div class="flex gap-2">
+                        <button type="button" onclick="updateListItem('flagship_programs_list', ${idx}, 'has_document', 'بله'); renderStep();" class="flex-1 py-2 rounded-lg border-2 text-xs font-bold transition ${prog.has_document === 'بله' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700'}">بله (دارد)</button>
+                        <button type="button" onclick="updateListItem('flagship_programs_list', ${idx}, 'has_document', 'خیر'); renderStep();" class="flex-1 py-2 rounded-lg border-2 text-xs font-bold transition ${prog.has_document !== 'بله' ? 'border-rose-500 bg-rose-50 text-rose-800' : 'border-slate-200 bg-white text-slate-700'}">خیر (ندارد)</button>
+                      </div>
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end pt-5">
+                      <button type="button" onclick="removeListItem('flagship_programs_list', ${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="حذف">✕</button>
+                    </div>
+                    <div class="sm:col-span-12">
+                      <input type="text" value="${escapeHtml(prog.description || '')}" oninput="updateListItem('flagship_programs_list', ${idx}, 'description', this.value)" placeholder="توضیحات کوتاه یا نوع مستندات (گزارش، عکس، فیلم، لینک...)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white" />
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+              ${noteBox("note7", "یادداشت و توضیحات بیشتر درباره برنامه‌های شاخص")}
             </div>
           `;
           break;
-        case 8:
+        case 7:
           const coordSuccessors = successorsList.filter(s => !formData.coordinator_id || Number(s.coordinator_id) === Number(formData.coordinator_id));
           html = `
             <div class="space-y-4">
@@ -1155,7 +1189,7 @@
             </div>
           `;
           break;
-        case 9:
+        case 8:
           if (!Array.isArray(formData.reciters_list)) formData.reciters_list = [{ name: "", phone: "", specialty: "", rank: "" }];
           html = `
             <div class="space-y-4">
@@ -1194,7 +1228,7 @@
             </div>
           `;
           break;
-        case 10:
+        case 9:
           if (!Array.isArray(formData.sessions_list)) formData.sessions_list = [{ title: "", host: "", location: "", schedule: "" }];
           html = `
             <div class="space-y-4">
@@ -1233,7 +1267,7 @@
             </div>
           `;
           break;
-        case 11:
+        case 10:
           html = `
             <div class="space-y-5">
               <div>
@@ -1261,6 +1295,33 @@
                   <textarea rows="2" oninput="updateField('successor_eval_notes', this.value)" placeholder="ارزیابی عملکرد، انگیزه و آمادگی جانشین..." class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white">${escapeHtml(formData.successor_eval_notes)}</textarea>
                 </div>
               ` : ""}
+              <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
+                <div class="text-xs font-extrabold text-sky-950">ارزیابی تکمیلی پیش از تعیین وضعیت نهایی</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">در روز چقدر وقت می‌گذارند؟</label>
+                    <input type="text" value="${escapeHtml(formData.daily_time_spent || '')}" oninput="updateField('daily_time_spent', this.value)" placeholder="مثلاً: ۳۰ دقیقه، ۱ تا ۲ ساعت در روز" class="w-full rounded-xl border border-sky-200 px-3 py-2 text-sm bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">در روز چقدر می‌توانند وقت بگذارند؟</label>
+                    <input type="text" value="${escapeHtml(formData.daily_time_available || '')}" oninput="updateField('daily_time_available', this.value)" placeholder="مثلاً: حداکثر ۲ ساعت در روز" class="w-full rounded-xl border border-sky-200 px-3 py-2 text-sm bg-white" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">آیا با گروه رابطین در فضای مجازی آشنایی دارند؟</label>
+                    <div class="flex gap-2">
+                      ${["بله", "تا حدی", "خیر"].map(o => `<button type="button" onclick="updateField('group_familiarity', '${o}'); renderStep();" class="flex-1 py-2 rounded-xl border-2 text-xs font-bold transition ${formData.group_familiarity === o ? 'border-sky-600 bg-sky-600 text-white' : 'border-sky-200 bg-white text-slate-700'}">${o}</button>`).join("")}
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">میزان تعامل در گروه رابطین فضای مجازی</label>
+                    <div class="flex gap-2">
+                      ${["زیاد", "متوسط", "کم / ندارد"].map(o => `<button type="button" onclick="updateField('group_interaction', '${o}'); renderStep();" class="flex-1 py-2 rounded-xl border-2 text-xs font-bold transition ${formData.group_interaction === o ? 'border-teal-600 bg-teal-600 text-white' : 'border-teal-200 bg-white text-slate-700'}">${o}</button>`).join("")}
+                    </div>
+                  </div>
+                </div>
+              </div>
               <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
